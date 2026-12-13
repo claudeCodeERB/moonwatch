@@ -127,7 +127,7 @@ sources:
     country: CA
     currency: CAD
     buyers-premium-pct: 25
-    note: "lots live on bid.waddingtons.ca, which is not allowlisted; adapter not built yet"
+    note: "bid.waddingtons.ca is allowlisted but its CloudFront firewall answers HTTP 403 to automated requests; covered through LiveAuctioneers/Invaluable alerts instead"
 
   - code: zacke
     name: Zacke

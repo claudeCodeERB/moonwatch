@@ -43,7 +43,7 @@ Everything else is recorded as WATCHED or PASSED with no email. The weekly diges
 | Shukado | `shukado` | Yoshitoshi artist page + item pages (Shift_JIS) | Live, fixture recorded |
 | eBay | `ebay` | Browse API `item_summary/search` | Built, waits for `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` |
 | eBay, LiveAuctioneers, Invaluable saved searches | `*-alerts` | Gmail label `moonwatch/alerts`, parsed in Java, Claude extracts unknown formats | Built, waits for the Gmail labels and saved searches |
-| Waddington's | `waddingtons` | | Disabled: lots live on `bid.waddingtons.ca`, not allowlisted yet |
+| Waddington's | `waddingtons` | | Disabled: `bid.waddingtons.ca` blocks automated requests (CloudFront 403); covered by auction-platform alerts |
 | Zacke | `zacke` | | Disabled: Cloudflare challenge (HTTP 403); reach it through LiveAuctioneers/Invaluable alerts |
 | Yahoo Auctions Japan via Buyee | `buyee` | | Disabled: HTTP 403 to automated requests, not bypassed by design |
 
