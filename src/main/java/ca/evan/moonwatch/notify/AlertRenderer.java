@@ -1,0 +1,121 @@
+package ca.evan.moonwatch.notify;
+
+import ca.evan.moonwatch.cost.LandedCost;
+import ca.evan.moonwatch.decision.DecisionRules;
+import ca.evan.moonwatch.listing.Listing;
+import com.fasterxml.jackson.databind.JsonNode;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public class AlertRenderer {
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
+
+    private final String to;
+    private final String prefix;
+    private final ZoneId zone;
+
+    public AlertRenderer(String to, String prefix, ZoneId zone) {
+        this.to = to;
+        this.prefix = prefix == null ? "[Moon]" : prefix;
+        this.zone = zone;
+    }
+
+    public OutboxEmail render(Listing listing, String sourceName, int tier, JsonNode assessment, LandedCost cost,
+                              DecisionRules.Evaluation evaluation, Instant now, String earlierAssessment) {
+        JsonNode valuation = assessment.path("valuation");
+        String design = designLabel(assessment);
+        String fair = "CA$" + money(valuation.path("fair_hammer_low_cad").decimalValue()) + " to "
+                + money(valuation.path("fair_hammer_high_cad").decimalValue()) + " fair";
+        StringBuilder subject = new StringBuilder();
+        boolean ending = listing.auctionEndsAt() != null && Duration.between(now, listing.auctionEndsAt()).toHours() < 24;
+        if (ending) {
+            subject.append("[ENDING] ");
+        }
+        if (evaluation.rule().equals("price drop")) {
+            subject.append("[PRICE DROP] ");
+        }
+        subject.append(prefix).append(' ').append(design).append(" · CA$").append(money(cost.totalCad()))
+                .append(" landed vs ").append(fair);
+        if (listing.auctionEndsAt() != null) {
+            subject.append(" · ends ").append(DAY.format(listing.auctionEndsAt().atZone(zone)));
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add("Why: " + evaluation.rule() + ", deal ratio " + evaluation.dealRatio() + " (condition-adjusted fair midpoint CA$"
+                + money(evaluation.fairMidAdjustedCad()) + " / landed CA$" + money(cost.totalCad()) + ")");
+        lines.add("Listing: " + listing.url());
+        lines.add("Source: " + sourceName + " (trust tier " + tier + ")");
+        lines.add("Asking: " + listing.price().toPlainString() + " " + listing.currency()
+                + (listing.auctionEndsAt() == null ? "" : ", auction ends " + listing.auctionEndsAt().atZone(zone)));
+        lines.add("");
+        lines.add("Summary: " + assessment.path("summary").asText());
+        lines.add("Edition: " + assessment.path("edition").path("assessment").asText() + " ("
+                + assessment.path("edition").path("confidence").asText() + " confidence)");
+        lines.add("Condition: " + assessment.path("condition").path("overall").asText() + ", photos "
+                + assessment.path("condition").path("photo_quality").asText());
+        for (JsonNode flag : assessment.path("condition").path("flags")) {
+            lines.add("  - " + flag.path("type").asText() + " (" + flag.path("severity").asText() + "): " + flag.path("evidence").asText());
+        }
+        lines.add("");
+        lines.add("Landed cost: " + cost.describe() + " (" + cost.note() + ")");
+        lines.add("Valuation: " + valuation.path("reasoning").asText());
+        lines.add("Comps used (comps.csv rows): " + valuation.path("comps_used"));
+        if (assessment.path("questions_for_seller").size() > 0) {
+            lines.add("");
+            lines.add("Ask the seller:");
+            assessment.path("questions_for_seller").forEach(q -> lines.add("  - " + q.asText()));
+        }
+        if (earlierAssessment != null) {
+            lines.add("");
+            lines.add("Seen before: " + earlierAssessment);
+        }
+        lines.add("");
+        lines.add("Photos:");
+        listing.imageUrls().stream().limit(6).forEach(u -> lines.add("  " + u));
+        lines.add("");
+        lines.add("Photo analysis is triage, not authentication: ask for a condition report before buying.");
+        lines.add("Reply with \"good\" or \"bad\" on the first line (plus an optional note) to tune future alerts.");
+        String text = String.join("\n", lines);
+        return new OutboxEmail("ALERT", to, subject.toString(), text, html(lines, listing), List.of(listing.id()));
+    }
+
+    private static String html(List<String> lines, Listing listing) {
+        StringBuilder html = new StringBuilder("<div style=\"font-family:sans-serif\">");
+        if (!listing.imageUrls().isEmpty()) {
+            html.append("<p><a href=\"").append(escape(listing.url())).append("\"><img src=\"")
+                    .append(escape(listing.imageUrls().getFirst())).append("\" style=\"max-width:360px\"></a></p>");
+        }
+        for (String line : lines) {
+            String escaped = escape(line).replaceAll("(https?://\\S+)", "<a href=\"$1\">$1</a>");
+            html.append(line.isEmpty() ? "<br>" : "<div>" + escaped.replace("  ", "&nbsp;&nbsp;") + "</div>");
+        }
+        return html.append("</div>").toString();
+    }
+
+    static String designLabel(JsonNode assessment) {
+        List<String> parts = new ArrayList<>();
+        for (JsonNode design : assessment.path("designs")) {
+            String number = design.path("stevenson_number").isInt() ? "#" + design.path("stevenson_number").asInt() + " " : "";
+            parts.add(number + design.path("title_en").asText());
+        }
+        return parts.isEmpty() ? "Unidentified design" : String.join(" + ", parts);
+    }
+
+    static String money(BigDecimal amount) {
+        NumberFormat format = NumberFormat.getIntegerInstance(Locale.CANADA);
+        return format.format(amount.setScale(0, RoundingMode.HALF_UP));
+    }
+
+    static String escape(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+}

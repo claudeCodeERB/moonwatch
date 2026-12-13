@@ -1,0 +1,255 @@
+package ca.evan.moonwatch.assessment;
+
+import ca.evan.moonwatch.cli.Toolkit;
+import ca.evan.moonwatch.config.AppConfig;
+import ca.evan.moonwatch.config.SourceConfig;
+import ca.evan.moonwatch.cost.LandedCost;
+import ca.evan.moonwatch.cost.LandedCostCalculator;
+import ca.evan.moonwatch.listing.JsonlStore;
+import ca.evan.moonwatch.listing.Listing;
+import ca.evan.moonwatch.listing.ListingStatus;
+import ca.evan.moonwatch.listing.RunLogEntry;
+import ca.evan.moonwatch.listing.RunState;
+import ca.evan.moonwatch.notify.Feedback;
+import ca.evan.moonwatch.reference.Comp;
+import ca.evan.moonwatch.reference.Design;
+import ca.evan.moonwatch.reference.ReferenceData;
+import ca.evan.moonwatch.util.Json;
+
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.imageio.ImageIO;
+
+public class Preparer {
+
+    private final Toolkit toolkit;
+    private final AppConfig config;
+
+    public Preparer(Toolkit toolkit) {
+        this.toolkit = toolkit;
+        this.config = toolkit.config();
+    }
+
+    public List<String> prepare() {
+        List<Listing> all = new ArrayList<>(toolkit.listings());
+        int prescreened = prescreen(all);
+        List<Listing> pending = all.stream()
+                .filter(l -> l.status() == ListingStatus.CANDIDATE && l.needsAssessment())
+                .sorted(Comparator.comparing((Listing l) -> l.auctionEndsAt() == null ? Instant.MAX : l.auctionEndsAt())
+                        .thenComparing(Listing::firstSeenAt).thenComparing(Listing::id))
+                .toList();
+        int allowed = Math.min(config.analysis().maxPerRun(), Math.max(0, config.analysis().maxPerDay() - analysesToday()));
+        List<String> prepared = new ArrayList<>();
+        for (Listing listing : pending.subList(0, Math.min(allowed, pending.size()))) {
+            writeFolder(listing);
+            prepared.add(listing.id());
+        }
+        RunState state = toolkit.runState();
+        state.add("prepared", prepared.size()).add("waiting_for_cap", pending.size() - prepared.size())
+                .add("prescreened_out", prescreened);
+        toolkit.save(state);
+        return prepared;
+    }
+
+    int prescreen(List<Listing> listings) {
+        int count = 0;
+        for (int i = 0; i < listings.size(); i++) {
+            Listing listing = listings.get(i);
+            if (listing.status() != ListingStatus.CANDIDATE || !listing.needsAssessment() || listing.matchedDesigns().isEmpty()) {
+                continue;
+            }
+            LandedCost cost = landedCost(toolkit, listing, sourceFor(listing.source()));
+            BigDecimal ceiling = topCompsCad(listing.matchedDesigns());
+            if (cost != null && ceiling != null && cost.totalCad().compareTo(ceiling) > 0) {
+                listings.set(i, listing.withStatus(ListingStatus.PASSED, "prescreen: landed CA$" + cost.totalCad().toPlainString()
+                        + " is above the highest comp CA$" + ceiling.toPlainString()).withNeedsAssessment(false));
+                count++;
+            }
+        }
+        if (count > 0) {
+            toolkit.saveListings(listings);
+        }
+        return count;
+    }
+
+    private BigDecimal topCompsCad(List<Integer> designs) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (int design : designs) {
+            List<BigDecimal> prices = new ArrayList<>();
+            for (Comp comp : toolkit.reference().compsFor(design)) {
+                try {
+                    prices.add(toolkit.fx().toCad(comp.price(), comp.currency()));
+                } catch (IllegalArgumentException ignored) {
+                    continue;
+                }
+            }
+            if (prices.isEmpty() || prices.size() < config.analysis().prescreenMinComps()) {
+                return null;
+            }
+            total = total.add(prices.stream().max(BigDecimal::compareTo).orElseThrow());
+        }
+        return total;
+    }
+
+    public int analysesToday() {
+        LocalDate today = LocalDate.ofInstant(toolkit.now(), config.zoneId());
+        int used = new JsonlStore<>(toolkit.workspace().data("run-log.jsonl"), RunLogEntry.class).readAll().stream()
+                .filter(e -> e.startedAt() != null && LocalDate.ofInstant(e.startedAt(), config.zoneId()).equals(today))
+                .mapToInt(RunLogEntry::analysesUsed).sum();
+        return used + toolkit.runState().counts.getOrDefault("prepared", 0);
+    }
+
+    private void writeFolder(Listing listing) {
+        Path dir = toolkit.workspace().work("candidates", CandidateFolders.folderName(listing.id()));
+        SourceConfig source = sourceFor(listing.source());
+        LandedCost cost = landedCost(toolkit, listing, source);
+        try {
+            Files.createDirectories(dir.resolve("images"));
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("listing", listing);
+            json.put("source_name", source == null ? listing.source() : source.name());
+            json.put("trust_tier", source == null ? 3 : source.tier());
+            json.put("seller_country", source == null ? null : source.country());
+            json.put("landed_cost", cost);
+            Json.MAPPER.writerWithDefaultPrettyPrinter().writeValue(dir.resolve("listing.json").toFile(), json);
+            List<String> images = downloadImages(listing, dir.resolve("images"));
+            Files.writeString(dir.resolve("context.md"), context(listing, source, cost, images));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot prepare " + listing.id(), e);
+        }
+    }
+
+    public static LandedCost landedCost(Toolkit toolkit, Listing listing, SourceConfig source) {
+        if (listing.price() == null) {
+            return null;
+        }
+        LandedCostCalculator calculator = new LandedCostCalculator(toolkit.config().cost(), toolkit.fx());
+        return calculator.calculate(listing.price(), listing.currency(),
+                source == null ? BigDecimal.ZERO : source.buyersPremiumPct(), source == null ? null : source.country());
+    }
+
+    private SourceConfig sourceFor(String code) {
+        return toolkit.workspace().sources().stream().filter(s -> s.code().equals(code)).findFirst().orElse(null);
+    }
+
+    private List<String> downloadImages(Listing listing, Path dir) {
+        List<String> saved = new ArrayList<>();
+        int index = 1;
+        for (String url : listing.imageUrls()) {
+            if (saved.size() >= config.analysis().maxImages()) {
+                break;
+            }
+            try {
+                byte[] bytes = toolkit.downloader().download(url);
+                Path target = dir.resolve("%02d.jpg".formatted(index));
+                if (!writeScaled(bytes, target)) {
+                    String ext = url.replaceAll("\\?.*", "").replaceAll(".*\\.([A-Za-z]{3,4})$", "$1").toLowerCase();
+                    target = dir.resolve("%02d.%s".formatted(index, ext.length() <= 4 ? ext : "img"));
+                    Files.write(target, bytes);
+                }
+                saved.add(target.getFileName().toString());
+                index++;
+            } catch (IOException | RuntimeException e) {
+                saved.add("(failed: " + url + " " + e.getMessage() + ")");
+            }
+        }
+        return saved;
+    }
+
+    private boolean writeScaled(byte[] bytes, Path target) throws IOException {
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+        if (image == null) {
+            return false;
+        }
+        int edge = config.analysis().imageLongEdge();
+        double scale = Math.min(1.0, (double) edge / Math.max(image.getWidth(), image.getHeight()));
+        int w = Math.max(1, (int) Math.round(image.getWidth() * scale));
+        int h = Math.max(1, (int) Math.round(image.getHeight() * scale));
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(image, 0, 0, w, h, null);
+        g.dispose();
+        return ImageIO.write(out, "jpg", target.toFile());
+    }
+
+    private String context(Listing listing, SourceConfig source, LandedCost cost, List<String> images) {
+        ReferenceData reference = toolkit.reference();
+        StringBuilder md = new StringBuilder();
+        md.append("# Candidate ").append(listing.id()).append("\n\n");
+        md.append("- Source: ").append(source == null ? listing.source() : source.name())
+                .append(" (trust tier ").append(source == null ? 3 : source.tier()).append(")\n");
+        md.append("- URL: ").append(listing.url()).append("\n");
+        md.append("- Asking price: ").append(listing.price() == null ? "unknown" : listing.price().toPlainString() + " " + listing.currency()).append("\n");
+        md.append("- Listing type: ").append(listing.listingType());
+        if (listing.auctionEndsAt() != null) {
+            md.append(", ends ").append(listing.auctionEndsAt());
+        }
+        md.append("\n- Images saved: ").append(String.join(", ", images)).append("\n");
+        md.append("- Prompt version: ").append(config.analysis().promptVersion()).append("\n\n");
+        md.append("## Landed cost in CAD\n\n").append(cost == null ? "Unknown: no price yet." : cost.describe() + " (" + cost.note() + ")").append("\n\n");
+        md.append("## Matched designs\n\n");
+        if (listing.matchedDesigns().isEmpty()) {
+            md.append("No design matched from the text. Identify the design from the photos.\n\n");
+        }
+        for (int number : listing.matchedDesigns()) {
+            reference.design(number).ifPresent(d -> md.append(designLine(d, reference)));
+        }
+        md.append("\n## Comparable sales\n\n");
+        List<Comp> comps = listing.matchedDesigns().isEmpty() ? topTierComps(reference)
+                : listing.matchedDesigns().stream().flatMap(n -> reference.compsFor(n).stream()).toList();
+        if (comps.isEmpty()) {
+            md.append("No comps recorded for these designs. Widen the fair range and lower confidence.\n");
+        } else {
+            md.append("| row | design | date | venue | price | CAD | edition | condition | url |\n|---|---|---|---|---|---|---|---|---|\n");
+            for (Comp comp : comps) {
+                md.append("| %d | %d | %s | %s | %s %s | %s | %s | %s | %s |\n".formatted(comp.row(), comp.design(),
+                        comp.saleDate(), comp.venue(), comp.price().toPlainString(), comp.currency(),
+                        cadOrBlank(comp), comp.edition(), comp.conditionSummary(), comp.url()));
+            }
+            md.append("\nDealer \"sold\" rows are retail asking prices, usually above auction hammer prices.\n");
+        }
+        List<Feedback> feedback = new JsonlStore<>(toolkit.workspace().data("feedback.jsonl"), Feedback.class).readAll();
+        if (!feedback.isEmpty()) {
+            md.append("\n## Owner feedback on earlier alerts (calibration)\n\n");
+            feedback.subList(Math.max(0, feedback.size() - 20), feedback.size())
+                    .forEach(f -> md.append("- ").append(f.rating()).append(" on ").append(f.listingId())
+                            .append(f.note() == null || f.note().isBlank() ? "" : ": " + f.note()).append("\n"));
+        }
+        return md.toString();
+    }
+
+    private String designLine(Design design, ReferenceData reference) {
+        return "- #%d %s (%s, %s), premium tier %d, %s%s\n".formatted(design.number(), design.titleEn(),
+                design.titleRomaji(), design.titleJa(), design.premiumTier(),
+                reference.owned().contains(design.number()) ? "ALREADY OWNED" : "not owned",
+                design.aliases().isEmpty() ? "" : "; dealer titles: " + String.join(" / ", design.aliases()));
+    }
+
+    private List<Comp> topTierComps(ReferenceData reference) {
+        return reference.designs().stream().filter(d -> d.premiumTier() == 1)
+                .flatMap(d -> reference.compsFor(d.number()).stream()).limit(30).toList();
+    }
+
+    private String cadOrBlank(Comp comp) {
+        try {
+            return toolkit.fx().toCad(comp.price(), comp.currency()).toPlainString();
+        } catch (RuntimeException e) {
+            return "";
+        }
+    }
+}

@@ -1,0 +1,151 @@
+sources:
+  - code: egenolf
+    name: Egenolf Gallery
+    adapter: shopify
+    tier: 1
+    cadence: EVERY_RUN
+    enabled: true
+    country: US
+    currency: USD
+    settings: { base-url: "https://egenolfgallery.com", max-pages: "1" }
+
+  - code: mie
+    name: Mie Gallery
+    adapter: shopify
+    tier: 2
+    cadence: EVERY_RUN
+    enabled: true
+    country: US
+    currency: USD
+    settings: { base-url: "https://www.miegallery.com", max-pages: "1" }
+
+  - code: ronin
+    name: Ronin Gallery
+    adapter: ronin-api
+    tier: 1
+    cadence: DAILY
+    enabled: true
+    country: US
+    currency: USD
+    settings: { base-url: "https://www.roningallery.com", queries: "yoshitoshi moon", limit: "100", max-pages: "5" }
+
+  - code: harashobo
+    name: Hara Shobo
+    adapter: harashobo
+    tier: 1
+    cadence: DAILY
+    enabled: true
+    country: JP
+    currency: JPY
+    settings:
+      base-url: "https://www.harashobo.com/english/"
+      urls: "https://www.harashobo.com/english/ukiyoe_search_list.php?word=Tsuki+hyakushi|https://www.harashobo.com/english/ukiyoe_search_list.php?word=Yoshitoshi+moon"
+
+  - code: artsanddesigns
+    name: Arts and Designs of Japan
+    adapter: artsanddesigns
+    tier: 1
+    cadence: WEEKLY
+    enabled: true
+    country: US
+    currency: USD
+    settings: { base-url: "https://www.artsanddesignsjapan.com/", url: "https://www.artsanddesignsjapan.com/search.php?a=19", detail-filter: "Moon" }
+
+  - code: kruml
+    name: Richard Kruml
+    adapter: rss
+    tier: 1
+    cadence: DAILY
+    enabled: true
+    country: GB
+    currency: GBP
+    settings: { url: "https://japaneseprints-london.com/feed/", pages: "2", available-category: "Available", description-relevance: "true" }
+
+  - code: scholten
+    name: Scholten Japanese Art
+    adapter: scholten
+    tier: 1
+    cadence: WEEKLY
+    enabled: true
+    country: US
+    currency: USD
+    settings: { base-url: "https://www.scholten-japanese-art.com/", url: "https://www.scholten-japanese-art.com/thumbs/30" }
+
+  - code: shukado
+    name: Shukado
+    adapter: shukado
+    tier: 2
+    cadence: DAILY
+    enabled: true
+    country: JP
+    currency: USD
+    settings: { base-url: "https://www.japanese-finearts.com/", url: "https://www.japanese-finearts.com/item/search/18/Yoshitoshi" }
+
+  - code: ebay
+    name: eBay
+    adapter: ebay-browse
+    tier: 3
+    cadence: EVERY_RUN
+    enabled: true
+    country: US
+    currency: USD
+    note: "needs EBAY_CLIENT_ID and EBAY_CLIENT_SECRET in the environment"
+    settings: { marketplace: "EBAY_US", limit: "50", description-relevance: "true" }
+
+  - code: ebay-alerts
+    name: eBay saved-search emails
+    adapter: email
+    tier: 3
+    enabled: true
+    country: US
+    currency: USD
+
+  - code: liveauctioneers-alerts
+    name: LiveAuctioneers saved-search emails
+    adapter: email
+    tier: 2
+    enabled: true
+    country: US
+    currency: USD
+    buyers-premium-pct: 25
+
+  - code: invaluable-alerts
+    name: Invaluable saved-search emails
+    adapter: email
+    tier: 2
+    enabled: true
+    country: US
+    currency: USD
+    buyers-premium-pct: 25
+
+  - code: waddingtons
+    name: Waddington's
+    adapter: auction-house
+    tier: 2
+    cadence: DAILY
+    enabled: false
+    country: CA
+    currency: CAD
+    buyers-premium-pct: 25
+    note: "lots live on bid.waddingtons.ca, which is not allowlisted; adapter not built yet"
+
+  - code: zacke
+    name: Zacke
+    adapter: auction-house
+    tier: 2
+    cadence: DAILY
+    enabled: false
+    country: AT
+    currency: EUR
+    buyers-premium-pct: 28
+    note: "site answers with a Cloudflare challenge (HTTP 403); covered through LiveAuctioneers/Invaluable alerts instead"
+
+  - code: buyee
+    name: Yahoo Auctions Japan via Buyee
+    adapter: buyee
+    tier: 3
+    cadence: EVERY_RUN
+    enabled: false
+    country: JP
+    currency: JPY
+    note: "buyee.jp answers HTTP 403 to automated requests; not bypassed by design"
