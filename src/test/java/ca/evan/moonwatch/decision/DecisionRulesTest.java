@@ -53,18 +53,19 @@ public class DecisionRulesTest {
     }
 
     @Test
-    void TC02_unownedDesignAtFairPrice_evaluate_firesMissingDesign() {
-        DecisionRules.Evaluation evaluation = rules.evaluate(assessment("watch", "later_meiji_printing", 1000, 1200), landed("1050"), Set.of(5));
+    void TC02_unownedDesignAtFairPrice_evaluate_staysWatched() {
+        DecisionRules.Evaluation evaluation = rules.evaluate(assessment("alert", "original_meiji", 1000, 1200), landed("900"), Set.of(5));
 
-        assertEquals(ListingStatus.ALERTED, evaluation.decision());
-        assertEquals("missing design", evaluation.rule());
+        assertEquals(ListingStatus.WATCHED, evaluation.decision());
+        assertEquals("below threshold", evaluation.rule());
     }
 
     @Test
-    void TC03_emptyCollection_evaluate_doesNotTreatEveryDesignAsMissing() {
-        DecisionRules.Evaluation evaluation = rules.evaluate(assessment("watch", "original_meiji", 1000, 1200), landed("1050"), Set.of());
+    void TC03_ownedDesignAtStrongDealRatio_evaluate_staysWatched() {
+        DecisionRules.Evaluation evaluation = rules.evaluate(assessment("alert", "original_meiji", 1000, 1400), landed("800"), Set.of(61));
 
         assertEquals(ListingStatus.WATCHED, evaluation.decision());
+        assertEquals("owned design, below the owned bar", evaluation.rule());
     }
 
     @Test
@@ -80,5 +81,13 @@ public class DecisionRulesTest {
         JsonNode pass = assessment("pass", "modern_reproduction", 50, 100);
 
         assertEquals(ListingStatus.PASSED, rules.evaluate(pass, null, Set.of()).decision());
+    }
+
+    @Test
+    void TC06_ownedDesignAtTwiceFairValue_evaluate_firesExceptionalDeal() {
+        DecisionRules.Evaluation evaluation = rules.evaluate(assessment("alert", "original_meiji", 1000, 1400), landed("600"), Set.of(61));
+
+        assertEquals(ListingStatus.ALERTED, evaluation.decision());
+        assertEquals("exceptional deal on an owned design", evaluation.rule());
     }
 }

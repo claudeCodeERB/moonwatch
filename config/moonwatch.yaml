@@ -37,7 +37,7 @@ analysis:
   prescreen-min-comps: 3
 decision:
   alert-ratio: 1.3
-  missing-design-ratio: 1.0
+  owned-alert-ratio: 2.0
   condition-factors: { excellent: 1.1, very_good: 1.0, good: 0.9, fair: 0.7, poor: 0.45, unknown: 0.85 }
 digest:
   enabled: false
