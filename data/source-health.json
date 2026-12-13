@@ -6,9 +6,9 @@
     "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
   },
   "ebay" : {
-    "consecutive_failures" : 0,
-    "last_error" : "skipped: EBAY_CLIENT_ID and EBAY_CLIENT_SECRET are not set",
-    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z"
+    "consecutive_failures" : 1,
+    "last_error" : "UncheckedIOException: HTTP 401 from https://api.ebay.com/identity/v1/oauth2/token",
+    "last_fetch_at" : "2026-12-13T16:50:37.164732541Z"
   },
   "egenolf" : {
     "consecutive_failures" : 0,
