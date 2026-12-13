@@ -168,6 +168,16 @@ class SourceParsersTest {
     }
 
     @Test
+    void TC13_browseApiSampleWithSellers_parseEbay_keepsItemReferenceWithoutSellerUsername() {
+        List<RawListing> listings = EbayBrowseSource.parse(TestSupport.fixture("ebay/search-sample.json"), source("ebay"));
+
+        RawListing gojo = find(listings, "Gojo Bridge Moon");
+        assertEquals("v1|146123456789|0", gojo.externalId());
+        assertEquals("https://www.ebay.com/itm/146123456789", gojo.url());
+        assertTrue(listings.stream().allMatch(l -> l.seller() == null));
+    }
+
+    @Test
     void TC12_errorBody_parseEbay_throwsIllegalArgument() {
         assertThrows(IllegalArgumentException.class, () -> EbayBrowseSource.parse("<html>502</html>", source("ebay")));
     }

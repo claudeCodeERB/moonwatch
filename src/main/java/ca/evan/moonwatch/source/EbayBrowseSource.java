@@ -89,7 +89,7 @@ public class EbayBrowseSource implements ListingSource {
                         item.path("shortDescription").asText("") + " Location: " + item.path("itemLocation").path("country").asText("?"),
                         price.has("value") ? new BigDecimal(price.path("value").asText()) : null, price.path("currency").asText(null),
                         auction ? ListingType.AUCTION : ListingType.FIXED_PRICE, end == null ? null : Instant.parse(end),
-                        null, item.path("seller").path("username").asText(null), true, images));
+                        null, null, true, images));
             }
         } catch (JsonProcessingException e) {
             throw new IllegalArgumentException("Malformed eBay search response", e);

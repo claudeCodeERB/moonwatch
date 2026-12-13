@@ -7,8 +7,9 @@
   },
   "ebay" : {
     "consecutive_failures" : 0,
-    "last_error" : "skipped: EBAY_CLIENT_ID and EBAY_CLIENT_SECRET are not set",
-    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z"
+    "last_count" : 124,
+    "last_fetch_at" : "2026-12-13T16:58:18.360170783Z",
+    "last_ok_at" : "2026-12-13T16:58:18.360170783Z"
   },
   "egenolf" : {
     "consecutive_failures" : 0,
