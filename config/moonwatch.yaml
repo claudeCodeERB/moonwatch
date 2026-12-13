@@ -40,7 +40,7 @@ decision:
   owned-alert-ratio: 2.0
   condition-factors: { excellent: 1.1, very_good: 1.0, good: 0.9, fair: 0.7, poor: 0.45, unknown: 0.85 }
 digest:
-  enabled: false
+  enabled: true
   day: SUNDAY
   after: "07:00"
 fetch:

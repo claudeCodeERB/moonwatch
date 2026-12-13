@@ -28,8 +28,8 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
 
    Each alert attaches the listing's first photo at full size, shown inline in the email.
 
-Everything else is recorded as WATCHED or PASSED with no email. The weekly digest is off by default
-(`digest.enabled: false`).
+Everything else is recorded as WATCHED or PASSED with no email. A weekly digest goes out on the first run
+after Sunday 07:00 (`digest` in `config/moonwatch.yaml`), so a silent week means something is broken.
 
 ## Sources
 
