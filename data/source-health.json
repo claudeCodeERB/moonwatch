@@ -8,8 +8,8 @@
   "ebay" : {
     "consecutive_failures" : 0,
     "last_count" : 124,
-    "last_fetch_at" : "2026-12-13T16:55:06.061586135Z",
-    "last_ok_at" : "2026-12-13T16:55:06.061586135Z"
+    "last_fetch_at" : "2026-12-13T16:58:18.360170783Z",
+    "last_ok_at" : "2026-12-13T16:58:18.360170783Z"
   },
   "egenolf" : {
     "consecutive_failures" : 0,
