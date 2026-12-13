@@ -127,9 +127,12 @@ public class Main {
 
     @Command(name = "prepare", description = "Write candidate folders for assessment.")
     static class Prepare extends Base {
+        @Option(names = "--source", description = "Prepare only candidates from this source.")
+        String source;
+
         @Override
         public Integer call() {
-            List<String> prepared = new Preparer(toolkit(parent)).prepare();
+            List<String> prepared = new Preparer(toolkit(parent)).prepare(source);
             if (prepared.isEmpty()) {
                 System.out.println("No candidates to assess.");
             } else {

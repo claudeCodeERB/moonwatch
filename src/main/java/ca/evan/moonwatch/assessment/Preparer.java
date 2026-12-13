@@ -45,10 +45,15 @@ public class Preparer {
     }
 
     public List<String> prepare() {
+        return prepare(null);
+    }
+
+    public List<String> prepare(String onlySource) {
         List<Listing> all = new ArrayList<>(toolkit.listings());
         int prescreened = prescreen(all);
         List<Listing> pending = all.stream()
                 .filter(l -> l.status() == ListingStatus.CANDIDATE && l.needsAssessment())
+                .filter(l -> onlySource == null || l.source().equals(onlySource))
                 .sorted(Comparator.comparing((Listing l) -> l.auctionEndsAt() == null ? Instant.MAX : l.auctionEndsAt())
                         .thenComparing(Listing::firstSeenAt).thenComparing(Listing::id))
                 .toList();

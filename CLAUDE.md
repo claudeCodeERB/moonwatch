@@ -61,7 +61,8 @@ failures).
 
 - `./mvnw verify` runs the offline test suite against recorded fixtures in `src/test/resources/fixtures/`.
 - `mw check-reference` validates `reference/*.csv` after the owner edits them.
-- `mw fetch --force --source <code>` fetches one source regardless of its cadence.
+- `mw fetch --force --source <code>` fetches one source regardless of its cadence, and `mw prepare --source <code>`
+  prepares only that source's candidates, for testing a source end to end.
 - Do not write comments in code. Explanations go in the README, this file or commit messages.
 - Test names follow `TCXX_given_when_then`, and tests avoid mocking: real parsers over fixtures, real files in
   `@TempDir`, and a local `HttpServer` for the HTTP layer.

@@ -16,6 +16,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class EbayBrowseSource implements ListingSource {
 
@@ -72,7 +73,15 @@ public class EbayBrowseSource implements ListingSource {
     public static List<RawListing> parse(String json, SourceConfig config) {
         List<RawListing> listings = new ArrayList<>();
         try {
+            Set<String> excluded = Set.of(config.setting("exclude-categories", "").split("\\s*,\\s*"));
             for (JsonNode item : Json.MAPPER.readTree(json).path("itemSummaries")) {
+                boolean excludedCategory = false;
+                for (JsonNode category : item.path("categories")) {
+                    excludedCategory |= excluded.contains(category.path("categoryId").asText());
+                }
+                if (excludedCategory) {
+                    continue;
+                }
                 boolean auction = false;
                 for (JsonNode option : item.path("buyingOptions")) {
                     auction |= option.asText().equals("AUCTION");
@@ -80,11 +89,11 @@ public class EbayBrowseSource implements ListingSource {
                 JsonNode price = auction && item.has("currentBidPrice") ? item.path("currentBidPrice") : item.path("price");
                 List<String> images = new ArrayList<>();
                 if (item.path("image").has("imageUrl")) {
-                    images.add(item.path("image").path("imageUrl").asText());
+                    images.add(fullSize(item.path("image").path("imageUrl").asText()));
                 }
-                item.path("additionalImages").forEach(i -> images.add(i.path("imageUrl").asText()));
+                item.path("additionalImages").forEach(i -> images.add(fullSize(i.path("imageUrl").asText())));
                 String end = item.path("itemEndDate").asText(null);
-                listings.add(new RawListing(config.code(), item.path("itemId").asText(), item.path("itemWebUrl").asText(),
+                listings.add(new RawListing(config.code(), item.path("itemId").asText(), withoutQuery(item.path("itemWebUrl").asText()),
                         item.path("title").asText(),
                         item.path("shortDescription").asText("") + " Location: " + item.path("itemLocation").path("country").asText("?"),
                         price.has("value") ? new BigDecimal(price.path("value").asText()) : null, price.path("currency").asText(null),
@@ -95,5 +104,14 @@ public class EbayBrowseSource implements ListingSource {
             throw new IllegalArgumentException("Malformed eBay search response", e);
         }
         return listings;
+    }
+
+    static String fullSize(String imageUrl) {
+        return imageUrl.replaceFirst("/s-l\\d+\\.(jpg|jpeg|png|webp)$", "/s-l1600.$1");
+    }
+
+    static String withoutQuery(String url) {
+        int query = url.indexOf('?');
+        return query < 0 ? url : url.substring(0, query);
     }
 }
