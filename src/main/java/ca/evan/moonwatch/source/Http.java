@@ -77,7 +77,7 @@ public class Http {
 
     private HttpResponse<byte[]> send(String url, Map<String, String> headers, String method,
                                       HttpRequest.BodyPublisher body) {
-        URI uri = URI.create(url);
+        URI uri = safeUri(url);
         waitForHost(uri.getHost());
         HttpRequest.Builder request = HttpRequest.newBuilder(uri)
                 .timeout(timeout)
@@ -114,6 +114,19 @@ public class Http {
             }
         }
         lastRequestAt.put(host, clock.getAsLong());
+    }
+
+    static URI safeUri(String url) {
+        StringBuilder out = new StringBuilder();
+        for (byte b : url.getBytes(StandardCharsets.UTF_8)) {
+            int c = b & 0xff;
+            if (c > 0x20 && c < 0x7f && "\"<>\\^`{|}".indexOf(c) < 0) {
+                out.append((char) c);
+            } else {
+                out.append('%').append(String.format("%02X", c));
+            }
+        }
+        return URI.create(out.toString());
     }
 
     static Charset charsetOf(HttpResponse<?> response) {

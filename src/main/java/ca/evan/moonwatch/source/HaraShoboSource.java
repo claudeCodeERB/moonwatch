@@ -37,9 +37,19 @@ public class HaraShoboSource implements ListingSource {
         }
         List<RawListing> listings = new ArrayList<>();
         for (RawListing listing : byId.values()) {
-            listings.add(listing.available() ? withDetail(http.get(listing.url()), listing) : listing);
+            listings.add(listing.available() ? detailOrSummary(listing) : listing);
         }
         return listings;
+    }
+
+    private RawListing detailOrSummary(RawListing listing) {
+        try {
+            return withDetail(http.get(listing.url()), listing);
+        } catch (SourceBlockedException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            return listing;
+        }
     }
 
     public static RawListing withDetail(String html, RawListing summary) {

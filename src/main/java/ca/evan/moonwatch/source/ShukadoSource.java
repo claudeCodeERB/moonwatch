@@ -31,9 +31,19 @@ public class ShukadoSource implements ListingSource {
         List<RawListing> listings = new ArrayList<>();
         for (RawListing listing : parse(http.get(config.setting("url")), config)) {
             boolean moon = listing.description().toLowerCase().contains("moon");
-            listings.add(listing.available() && moon ? withDetail(http.get(listing.url()), listing) : listing);
+            listings.add(listing.available() && moon ? detailOrSummary(listing) : listing);
         }
         return listings;
+    }
+
+    private RawListing detailOrSummary(RawListing listing) {
+        try {
+            return withDetail(http.get(listing.url()), listing);
+        } catch (SourceBlockedException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            return listing;
+        }
     }
 
     public static RawListing withDetail(String html, RawListing summary) {

@@ -69,4 +69,11 @@ class HttpTest {
         assertEquals(Proxy.NO_PROXY, selector.select(URI.create("http://localhost:8080/")).getFirst());
         assertEquals(Proxy.NO_PROXY, selector.select(URI.create("http://api.svc.cluster.local/")).getFirst());
     }
+
+    @Test
+    void TC04_urlWithRawNonAsciiAndSpace_safeUri_percentEncodesOnlyUnsafeCharacters() {
+        URI uri = Http.safeUri("https://www.japanese-finearts.com/item/list2/A1-101-144-02/Yoshitoshi/the-Moon-\u2019house x?q=1%20a");
+
+        assertEquals("https://www.japanese-finearts.com/item/list2/A1-101-144-02/Yoshitoshi/the-Moon-%E2%80%99house%20x?q=1%20a", uri.toString());
+    }
 }

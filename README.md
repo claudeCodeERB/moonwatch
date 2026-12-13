@@ -85,3 +85,11 @@ Other commands: `fetch [--force] [--source <code>]`, `ingest [--extracted]`, `pr
 ```
 
 The suite runs offline against fixtures recorded from the real sites (see `src/test/resources/fixtures/README.md`).
+
+## First dry run (2026-12-13)
+
+A full live run in a scratch workspace (nothing committed to `data/`): 948 listings fetched from eight sources,
+898 dropped as not Moon series, 2 filtered (one over the price ceiling, one catalogue), 48 candidates, 4 removed by
+the comp pre-screen, 10 assessed from their photos (the per-run cap), 34 waiting for later runs. Result: 0 alerts,
+8 watched, 2 passed. The closest was Arts and Designs of Japan's Huai River Moon at US$350 with a deal ratio of 1.27,
+just under the 1.3 alert bar.
