@@ -1,1 +1,95 @@
 # moonwatch
+
+Watches dealers, auction alerts and marketplaces for prints from Yoshitoshi's *One Hundred Aspects of the Moon*
+(Tsuki hyakushi, 1885 to 1892) and emails the owner only when a listing looks like a very good deal.
+
+It runs as a Claude Code cloud scheduled task. A plain Java 21 toolkit does every deterministic step (fetching,
+filtering, deduplication, FX, landed cost, decision rules, email rendering). Claude does the photo assessment and the
+Gmail steps. All state is committed JSONL under `data/`. The full design is in [docs/SPEC.md](docs/SPEC.md) and the
+exact run procedure is in [CLAUDE.md](CLAUDE.md).
+
+## How a run decides to email you
+
+1. `fetch` pulls every due source through the environment's allowlist (5 s between requests to one host).
+2. `ingest` drops anything that is not a Moon series print in Java: wrong artist or series, noise words (books,
+   posters, postcards, reproductions...), sold items and anything above CA$6,000. Relevance is judged on the listing
+   title, so dealer biographies that mention the series do not count. Duplicates across sources are grouped by
+   image dHash or matching title and price.
+3. `prepare` pre-screens out listings whose landed cost is already above every recorded comp for that design, then
+   writes at most 10 candidates per run (30 per day) with up to 6 photos, comps and the landed cost in CAD.
+4. Claude assesses each candidate from its photos with the `assess-print` skill and writes `assessment.json`.
+5. `decide` validates it against `schema/assessment.schema.json` and alerts only when one of these holds:
+   - **Strong deal:** verdict `alert`, confidence not low, photos not insufficient, an original or later Meiji
+     printing, and condition-adjusted fair value / landed cost of at least **1.3**.
+   - **Missing design:** a design you do not own (from `reference/owned.csv`), same edition and photo rules, and a
+     ratio of at least 1.0. This rule stays off while `owned.csv` is empty, so an empty collection never turns every
+     fair price into an alert.
+   - **Price drop:** a watched listing whose new price lifts it over the strong-deal bar.
+
+Everything else is recorded as WATCHED or PASSED with no email. The weekly digest is off by default
+(`digest.enabled: false`).
+
+## Sources
+
+| Source | Code | How | Status |
+| --- | --- | --- | --- |
+| Egenolf Gallery | `egenolf` | Shopify `/products.json` | Live, fixture recorded |
+| Mie Gallery | `mie` | Shopify `/products.json` | Live, fixture recorded |
+| Ronin Gallery | `ronin` | SuiteCommerce `/api/items` JSON search, paged | Live, fixture recorded |
+| Hara Shobo | `harashobo` | English keyword search + item pages | Live, fixture recorded |
+| Arts and Designs of Japan | `artsanddesigns` | Yoshitoshi artist search + item pages | Live, fixture recorded |
+| Richard Kruml | `kruml` | WordPress RSS feed | Live, fixture recorded |
+| Scholten Japanese Art | `scholten` | Yoshitoshi inventory page | Live, fixture recorded |
+| Shukado | `shukado` | Yoshitoshi artist page + item pages (Shift_JIS) | Live, fixture recorded |
+| eBay | `ebay` | Browse API `item_summary/search` | Built, waits for `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` |
+| eBay, LiveAuctioneers, Invaluable saved searches | `*-alerts` | Gmail label `moonwatch/alerts`, parsed in Java, Claude extracts unknown formats | Built, waits for the Gmail labels and saved searches |
+| Waddington's | `waddingtons` | | Disabled: `bid.waddingtons.ca` blocks automated requests (CloudFront 403); covered by auction-platform alerts |
+| Zacke | `zacke` | | Disabled: Cloudflare challenge (HTTP 403); reach it through LiveAuctioneers/Invaluable alerts |
+| Yahoo Auctions Japan via Buyee | `buyee` | | Disabled: HTTP 403 to automated requests, not bypassed by design |
+
+Any other Shopify dealer can be added with a few lines in `config/sources.yaml` (`adapter: shopify`), and any
+WordPress dealer with `adapter: rss`.
+
+## Reference data
+
+- `reference/designs.csv`: all 100 designs with English, romaji and Japanese titles from Wikipedia, plus dealer
+  titles harvested from Egenolf's sold inventory as aliases. 71 Stevenson numbers come from the Wikimedia Commons
+  file numbering (`number_source: commons`), which matches dealer numbering where checked (Gojo Bridge #61, Pleasure
+  Quarters #24, Huai River #48, Cloth-beating #84). The other 29 are inferred by order (`number_source: inferred`)
+  and should be checked. `premium_tier` is blank (treated as 2) until you fill it in.
+- `reference/comps.csv`: seeded with 173 sold prices from Egenolf and Ronin (dealer retail, so above auction hammer
+  prices) covering 64 designs. Add auction results as you have them.
+- `reference/owned.csv`: your collection. Empty for now.
+- `reference/edition-notes.md`, `reference/buying-rules.md`: templates for you to fill in.
+
+Run `java -jar target/moonwatch.jar check-reference` after editing a CSV.
+
+## Commands
+
+```bash
+./mvnw -q -B package -DskipTests
+```
+
+```bash
+java -jar target/moonwatch.jar preflight
+```
+
+Other commands: `fetch [--force] [--source <code>]`, `ingest [--extracted]`, `prepare`, `decide`, `feedback`,
+`digest [--force]`, `mark-sent --file <n>.json --message-id <id> --thread-id <id>`, `finish [--error <msg>]`,
+`check-reference`.
+
+## Tests
+
+```bash
+./mvnw verify
+```
+
+The suite runs offline against fixtures recorded from the real sites (see `src/test/resources/fixtures/README.md`).
+
+## First dry run (2026-12-13)
+
+A full live run in a scratch workspace (nothing committed to `data/`): 948 listings fetched from eight sources,
+898 dropped as not Moon series, 2 filtered (one over the price ceiling, one catalogue), 48 candidates, 4 removed by
+the comp pre-screen, 10 assessed from their photos (the per-run cap), 34 waiting for later runs. Result: 0 alerts,
+8 watched, 2 passed. The closest was Arts and Designs of Japan's Huai River Moon at US$350 with a deal ratio of 1.27,
+just under the 1.3 alert bar.

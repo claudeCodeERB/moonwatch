@@ -1,0 +1,50 @@
+notify:
+  to: ""
+  subject-prefix: "[Moon]"
+search-terms:
+  - "Yoshitoshi moon"
+  - "Tsuki hyakushi"
+  - "Tsuki no hyakushi"
+  - "One Hundred Aspects of the Moon"
+  - "100 Aspects of the Moon"
+  - "月百姿"
+  - "芳年 月百姿"
+relevance-terms:
+  - "tsuki hyakushi"
+  - "tsuki no hyakushi"
+  - "tsuki hyakusugata"
+  - "hundred aspects of the moon"
+  - "100 aspects of the moon"
+  - "hundred views of the moon"
+  - "100 views of the moon"
+  - "月百姿"
+noise-terms: [book, books, catalogue, catalog, postcard, poster, giclee, giclée, canvas, facsimile, reproduction, "print of", calendar, magnet, puzzle, "tote bag", mug, t-shirt]
+filter:
+  max-price-cad: 6000
+  dhash-max-distance: 8
+  expire-after-days: 7
+  reassess-drop-pct: 15
+cost:
+  hst-pct: 13
+  duty-pct: 0
+  shipping-cad: { CA: 30, US: 60, JP: 90, GB: 80, AT: 90, default: 90 }
+analysis:
+  max-per-run: 10
+  max-per-day: 30
+  max-images: 6
+  prompt-version: 1
+  image-long-edge: 1500
+  prescreen-min-comps: 3
+decision:
+  alert-ratio: 1.3
+  missing-design-ratio: 1.0
+  condition-factors: { excellent: 1.1, very_good: 1.0, good: 0.9, fair: 0.7, poor: 0.45, unknown: 0.85 }
+digest:
+  enabled: false
+  day: SUNDAY
+  after: "07:00"
+fetch:
+  user-agent: "moonwatch/0.1 (personal print-collecting research; one request per 5 s)"
+  min-delay-millis: 5000
+  timeout-seconds: 30
+zone: America/Toronto
