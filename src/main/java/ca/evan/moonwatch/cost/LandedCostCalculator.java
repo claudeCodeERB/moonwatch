@@ -1,6 +1,7 @@
 package ca.evan.moonwatch.cost;
 
 import ca.evan.moonwatch.config.AppConfig;
+import ca.evan.moonwatch.listing.Shipping;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -18,15 +19,23 @@ public class LandedCostCalculator {
     }
 
     public LandedCost calculate(BigDecimal price, String currency, BigDecimal buyersPremiumPct, String country) {
+        return calculate(price, currency, buyersPremiumPct, country, null);
+    }
+
+    public LandedCost calculate(BigDecimal price, String currency, BigDecimal buyersPremiumPct, String country,
+                                Shipping quote) {
         BigDecimal priceCad = fx.toCad(price, currency);
         BigDecimal premium = pct(priceCad, buyersPremiumPct);
-        BigDecimal shipping = cost.shippingFor(country).setScale(2, RoundingMode.HALF_UP);
+        boolean quoted = quote != null && quote.quoted();
+        BigDecimal shipping = (quoted ? fx.toCad(quote.cost(), quote.currency()) : cost.shippingFor(country))
+                .setScale(2, RoundingMode.HALF_UP);
         boolean imported = country != null && !country.equalsIgnoreCase("CA");
         BigDecimal dutiable = priceCad.add(premium).add(shipping);
         BigDecimal duty = imported ? pct(dutiable, cost.dutyPct()) : zero();
         BigDecimal hst = pct(dutiable.add(duty), cost.hstPct());
         BigDecimal total = dutiable.add(duty).add(hst);
-        String note = imported ? "import from " + country + ", HST charged at the border" : "domestic purchase";
+        String note = (imported ? "import from " + country + ", HST charged at the border" : "domestic purchase")
+                + (quoted ? ", seller's shipping quote" : ", estimated shipping");
         return new LandedCost(priceCad, premium, shipping, duty, hst, total, note);
     }
 

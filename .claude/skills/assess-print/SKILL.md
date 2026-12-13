@@ -22,6 +22,9 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
 4. Judge the edition from evidence you can actually see: publisher's seal and date cartouche, carver's seal, paper,
    colour, registration, sharpness of the keyblock, and size. Modern reproductions and Taisho/Showa reprints are
    common. Say `unknown` when the photos cannot tell.
+   When `context.md` has a "Seller's listing details" section, use it: the condition text, item specifics, returns
+   and description often mention trimming, backing, stains or a later printing that the photos do not show. It is
+   the seller's claim, so weigh it against the photos, and an "Original" specific alone proves nothing.
 5. Record condition flags with the evidence you see. Condition findings are triage for questions to the seller,
    never authentication.
 6. Value from the comps in `context.md` first. Give `fair_hammer_low_cad` and `fair_hammer_high_cad` for this design

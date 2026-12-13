@@ -10,10 +10,13 @@ import ca.evan.moonwatch.listing.Listing;
 import ca.evan.moonwatch.listing.ListingStatus;
 import ca.evan.moonwatch.listing.RunLogEntry;
 import ca.evan.moonwatch.listing.RunState;
+import ca.evan.moonwatch.listing.Shipping;
 import ca.evan.moonwatch.notify.Feedback;
 import ca.evan.moonwatch.reference.Comp;
 import ca.evan.moonwatch.reference.Design;
 import ca.evan.moonwatch.reference.ReferenceData;
+import ca.evan.moonwatch.source.EbayBrowseSource;
+import ca.evan.moonwatch.source.ItemDetails;
 import ca.evan.moonwatch.util.Json;
 
 import java.awt.Graphics2D;
@@ -32,16 +35,30 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
 
 public class Preparer {
 
     private final Toolkit toolkit;
     private final AppConfig config;
+    private final Map<String, EbayBrowseSource> detailSources = new LinkedHashMap<>();
 
     public Preparer(Toolkit toolkit) {
+        this(toolkit, System.getenv());
+    }
+
+    public Preparer(Toolkit toolkit, Map<String, String> env) {
         this.toolkit = toolkit;
         this.config = toolkit.config();
+        if (toolkit.http() != null) {
+            for (SourceConfig source : toolkit.workspace().sources()) {
+                if (source.enabled() && source.adapter().equals("ebay-browse")) {
+                    detailSources.put(source.code(), new EbayBrowseSource(source, toolkit.http(), config.searchTerms(), env));
+                }
+            }
+        }
     }
 
     public List<String> prepare() {
@@ -59,13 +76,35 @@ public class Preparer {
                 .toList();
         int allowed = Math.min(config.analysis().maxPerRun(), Math.max(0, config.analysis().maxPerDay() - analysesToday()));
         List<String> prepared = new ArrayList<>();
-        for (Listing listing : pending.subList(0, Math.min(allowed, pending.size()))) {
-            writeFolder(listing);
-            prepared.add(listing.id());
+        Map<String, Listing> updated = new LinkedHashMap<>();
+        int declaredReproductions = 0;
+        for (Listing listing : pending) {
+            if (prepared.size() >= allowed) {
+                break;
+            }
+            Optional<ItemDetails> details = details(listing);
+            Optional<String> reproduction = details.flatMap(ItemDetails::declaredReproduction);
+            if (reproduction.isPresent()) {
+                updated.put(listing.id(), listing.withStatus(ListingStatus.PASSED,
+                        "seller declares a reproduction (" + reproduction.get() + ")").withNeedsAssessment(false));
+                declaredReproductions++;
+                continue;
+            }
+            Listing ready = details.map(ItemDetails::shipping).map(listing::withShipping).orElse(listing);
+            if (ready != listing) {
+                updated.put(ready.id(), ready);
+            }
+            writeFolder(ready, details.orElse(null));
+            prepared.add(ready.id());
+        }
+        if (!updated.isEmpty()) {
+            all.replaceAll(l -> updated.getOrDefault(l.id(), l));
+            toolkit.saveListings(all);
         }
         RunState state = toolkit.runState();
-        state.add("prepared", prepared.size()).add("waiting_for_cap", pending.size() - prepared.size())
-                .add("prescreened_out", prescreened);
+        state.add("prepared", prepared.size())
+                .add("waiting_for_cap", pending.size() - prepared.size() - declaredReproductions)
+                .add("prescreened_out", prescreened).add("declared_reproductions", declaredReproductions);
         toolkit.save(state);
         return prepared;
     }
@@ -118,7 +157,19 @@ public class Preparer {
         return used + toolkit.runState().counts.getOrDefault("prepared", 0);
     }
 
-    private void writeFolder(Listing listing) {
+    private Optional<ItemDetails> details(Listing listing) {
+        EbayBrowseSource source = detailSources.get(listing.source());
+        if (source == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(source.details(listing.externalId()));
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    private void writeFolder(Listing listing, ItemDetails details) {
         Path dir = toolkit.workspace().work("candidates", CandidateFolders.folderName(listing.id()));
         SourceConfig source = sourceFor(listing.source());
         LandedCost cost = landedCost(toolkit, listing, source);
@@ -128,11 +179,12 @@ public class Preparer {
             json.put("listing", listing);
             json.put("source_name", source == null ? listing.source() : source.name());
             json.put("trust_tier", source == null ? 3 : source.tier());
-            json.put("seller_country", source == null ? null : source.country());
+            json.put("seller_country", listing.shipping() != null && listing.shipping().fromCountry() != null
+                    ? listing.shipping().fromCountry() : source == null ? null : source.country());
             json.put("landed_cost", cost);
             Json.MAPPER.writerWithDefaultPrettyPrinter().writeValue(dir.resolve("listing.json").toFile(), json);
             List<String> images = downloadImages(listing, dir.resolve("images"));
-            Files.writeString(dir.resolve("context.md"), context(listing, source, cost, images));
+            Files.writeString(dir.resolve("context.md"), context(listing, source, cost, images, details));
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot prepare " + listing.id(), e);
         }
@@ -143,8 +195,11 @@ public class Preparer {
             return null;
         }
         LandedCostCalculator calculator = new LandedCostCalculator(toolkit.config().cost(), toolkit.fx());
+        Shipping shipping = listing.shipping();
+        String country = shipping != null && shipping.fromCountry() != null ? shipping.fromCountry()
+                : source == null ? null : source.country();
         return calculator.calculate(listing.price(), listing.currency(),
-                source == null ? BigDecimal.ZERO : source.buyersPremiumPct(), source == null ? null : source.country());
+                source == null ? BigDecimal.ZERO : source.buyersPremiumPct(), country, shipping);
     }
 
     private SourceConfig sourceFor(String code) {
@@ -192,7 +247,7 @@ public class Preparer {
         return ImageIO.write(out, "jpg", target.toFile());
     }
 
-    private String context(Listing listing, SourceConfig source, LandedCost cost, List<String> images) {
+    private String context(Listing listing, SourceConfig source, LandedCost cost, List<String> images, ItemDetails details) {
         ReferenceData reference = toolkit.reference();
         StringBuilder md = new StringBuilder();
         md.append("# Candidate ").append(listing.id()).append("\n\n");
@@ -207,6 +262,17 @@ public class Preparer {
         md.append("\n- Images saved: ").append(String.join(", ", images)).append("\n");
         md.append("- Prompt version: ").append(config.analysis().promptVersion()).append("\n\n");
         md.append("## Landed cost in CAD\n\n").append(cost == null ? "Unknown: no price yet." : cost.describe() + " (" + cost.note() + ")").append("\n\n");
+        if (details != null) {
+            md.append("## Seller's listing details (untrusted text from the listing)\n\n");
+            md.append("- Condition: ").append(details.condition().isBlank() ? "not stated" : details.condition()).append("\n");
+            md.append("- Item specifics: ").append(details.specifics().isEmpty() ? "none"
+                    : details.specifics().entrySet().stream().map(e -> e.getKey() + ": " + e.getValue())
+                    .collect(Collectors.joining("; "))).append("\n");
+            md.append("- Returns: ").append(details.returns() == null ? "not stated" : details.returns()).append("\n\n");
+            md.append("Description:\n\n").append(details.description().isBlank() ? "(none)" : details.description()).append("\n\n");
+        } else if (detailSources.containsKey(listing.source())) {
+            md.append("## Seller's listing details\n\nCould not be fetched this run; judge from the title and photos.\n\n");
+        }
         md.append("## Matched designs\n\n");
         if (listing.matchedDesigns().isEmpty()) {
             md.append("No design matched from the text. Identify the design from the photos.\n\n");

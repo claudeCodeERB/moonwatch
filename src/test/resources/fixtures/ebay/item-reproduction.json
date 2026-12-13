@@ -1,0 +1,290 @@
+{
+ "itemId": "v1|880179941113|0",
+ "sellerItemRevision": "4",
+ "title": "Yoshitoshi Fox Musashi Moon 100 Aspects Ukiyo-e Woodblock Takahashi Reproduction",
+ "shortDescription": "Tsukioka Yoshitoshi – \"Moon over Musashi Plain (Musashino no Tsuki)\", from the series One Hundred Aspects of the Moon. ■ Authentic Japanese Woodblock Print – Yoshitoshi, One Hundred Aspects of the Moon.",
+ "price": {
+  "value": "299.00",
+  "currency": "USD"
+ },
+ "categoryPath": "Art|Art Prints",
+ "categoryIdPath": "550|360",
+ "condition": "New",
+ "conditionId": "1000",
+ "itemLocation": {
+  "country": "JP"
+ },
+ "image": {
+  "imageUrl": "https://i.ebayimg.com/images/g/tN0AAeSweh1rE73F/s-l1600.jpg",
+  "width": 1600,
+  "height": 1600
+ },
+ "additionalImages": [
+  {
+   "imageUrl": "https://i.ebayimg.com/images/g/YqgAAeSwZSRrE73F/s-l1600.jpg",
+   "width": 1200,
+   "height": 969
+  },
+  {
+   "imageUrl": "https://i.ebayimg.com/images/g/qJUAAeSw7x1rE73F/s-l1600.jpg",
+   "width": 1200,
+   "height": 930
+  }
+ ],
+ "color": "Multi-Color",
+ "size": "Medium",
+ "material": "Paper, Washi",
+ "itemCreationDate": "2026-12-05T07:31:32.000Z",
+ "estimatedAvailabilities": [
+  {
+   "deliveryOptions": [
+    "SHIP_TO_HOME"
+   ],
+   "estimatedAvailabilityStatus": "IN_STOCK",
+   "estimatedAvailableQuantity": 1,
+   "estimatedSoldQuantity": 0,
+   "estimatedRemainingQuantity": 1
+  }
+ ],
+ "shippingOptions": [
+  {
+   "shippingServiceCode": "Expedited International Shipping",
+   "type": "Expedited shipping",
+   "shippingCost": {
+    "value": "0.00",
+    "currency": "USD"
+   },
+   "quantityUsedForEstimate": 1,
+   "minEstimatedDeliveryDate": "2026-12-28T10:00:00.000Z",
+   "maxEstimatedDeliveryDate": "2026-12-30T10:00:00.000Z",
+   "additionalShippingCostPerUnit": {
+    "value": "0.00",
+    "currency": "USD"
+   },
+   "shippingCostType": "FIXED"
+  }
+ ],
+ "shipToLocations": {
+  "regionIncluded": [
+   {
+    "regionName": "Europe",
+    "regionType": "WORLD_REGION",
+    "regionId": "EUROPE"
+   },
+   {
+    "regionName": "United States",
+    "regionType": "COUNTRY",
+    "regionId": "US"
+   },
+   {
+    "regionName": "Canada",
+    "regionType": "COUNTRY",
+    "regionId": "CA"
+   },
+   {
+    "regionName": "Asia",
+    "regionType": "WORLD_REGION",
+    "regionId": "ASIA"
+   },
+   {
+    "regionName": "Australia",
+    "regionType": "COUNTRY",
+    "regionId": "AU"
+   }
+  ],
+  "regionExcluded": [
+   {
+    "regionName": "APO/FPO",
+    "regionType": "COUNTRY_REGION",
+    "regionId": "_AP"
+   },
+   {
+    "regionName": "South America",
+    "regionType": "WORLD_REGION",
+    "regionId": "SOUTH_AMERICA"
+   },
+   {
+    "regionName": "Africa",
+    "regionType": "WORLD_REGION",
+    "regionId": "AFRICA"
+   },
+   {
+    "regionName": "PO Box",
+    "regionType": "COUNTRY_REGION",
+    "regionId": "PO_BOX"
+   },
+   {
+    "regionName": "Ukraine",
+    "regionType": "COUNTRY",
+    "regionId": "UA"
+   },
+   {
+    "regionName": "Russian Federation",
+    "regionType": "COUNTRY",
+    "regionId": "RU"
+   }
+  ]
+ },
+ "returnTerms": {
+  "returnsAccepted": true,
+  "refundMethod": "MONEY_BACK",
+  "returnShippingCostPayer": "BUYER",
+  "returnPeriod": {
+   "value": 30,
+   "unit": "CALENDAR_DAY"
+  }
+ },
+ "localizedAspects": [
+  {
+   "type": "STRING",
+   "name": "Artist",
+   "value": "Tsukioka Yoshitoshi"
+  },
+  {
+   "type": "STRING",
+   "name": "Publisher",
+   "value": "Takahashi Kobo, Tokyo"
+  },
+  {
+   "type": "STRING",
+   "name": "Maker",
+   "value": "Takahashi Kobo, Tokyo"
+  },
+  {
+   "type": "STRING",
+   "name": "Series",
+   "value": "One Hundred Aspects of the Moon"
+  },
+  {
+   "type": "STRING",
+   "name": "Subject",
+   "value": "Moon, Night, Animals, Foxes"
+  },
+  {
+   "type": "STRING",
+   "name": "Style",
+   "value": "Ukiyo-e, Japanese Woodprinting, Japanese, Asian Art"
+  },
+  {
+   "type": "STRING",
+   "name": "Type",
+   "value": "Print"
+  },
+  {
+   "type": "STRING",
+   "name": "Production Technique",
+   "value": "Woodcut Printing"
+  },
+  {
+   "type": "STRING",
+   "name": "Handmade",
+   "value": "Yes"
+  },
+  {
+   "type": "STRING",
+   "name": "Material",
+   "value": "Paper, Washi"
+  },
+  {
+   "type": "STRING",
+   "name": "Primary Material",
+   "value": "Japanese traditional paper : washi"
+  },
+  {
+   "type": "STRING",
+   "name": "Original/Licensed Reprint",
+   "value": "Licensed Reprint"
+  },
+  {
+   "type": "STRING",
+   "name": "Original/Reproduction",
+   "value": "Antique Reproduction"
+  },
+  {
+   "type": "STRING",
+   "name": "Original Design Era",
+   "value": "Edo Period"
+  },
+  {
+   "type": "STRING",
+   "name": "Framing",
+   "value": "Unframed"
+  },
+  {
+   "type": "STRING",
+   "name": "Signed",
+   "value": "No"
+  },
+  {
+   "type": "STRING",
+   "name": "Size",
+   "value": "Medium"
+  },
+  {
+   "type": "STRING",
+   "name": "Color",
+   "value": "Multi-Color"
+  },
+  {
+   "type": "STRING",
+   "name": "Personalize",
+   "value": "No"
+  },
+  {
+   "type": "STRING",
+   "name": "Unit of Sale",
+   "value": "Single Piece"
+  },
+  {
+   "type": "STRING",
+   "name": "Theme",
+   "value": "Japanese Art, Asian Art, Ukiyo-e"
+  },
+  {
+   "type": "STRING",
+   "name": "Features",
+   "value": "Hand-carved, Hand-printed, Washi Paper, Made in Japan"
+  },
+  {
+   "type": "STRING",
+   "name": "Culture",
+   "value": "Japanese"
+  },
+  {
+   "type": "STRING",
+   "name": "Country of Origin",
+   "value": "Japan"
+  },
+  {
+   "type": "STRING",
+   "name": "Region of Origin",
+   "value": "Japan"
+  },
+  {
+   "type": "STRING",
+   "name": "Country/Region of Manufacture",
+   "value": "Japan"
+  },
+  {
+   "type": "STRING",
+   "name": "Dimensions",
+   "value": "8.9 × 13 in"
+  }
+ ],
+ "topRatedBuyingExperience": false,
+ "buyingOptions": [
+  "FIXED_PRICE",
+  "BEST_OFFER"
+ ],
+ "itemWebUrl": "https://www.ebay.com/itm/880179941113",
+ "description": "<p><b>■ About the photos</b></p><p>The photos show an original Meiji-period (1880s–90s) impression of this design (public domain museum image). The print you receive is a modern hand-carved, hand-printed reproduction made in Tokyo: its colors are fresh rather than aged, and details may differ slightly from the photos.</p><p><br></p><p><b>■ Authentic Japanese Woodblock Print – Yoshitoshi, One Hundred Aspects of the Moon</b></p><p>A hand-carved, hand-printed woodblock reproduction from Tsukioka Yoshitoshi's masterpiece series One Hundred Aspects of the Moon (Tsuki Hyakushi, 1885–1892), made by Takahashi Kobo, a traditional ukiyo-e print workshop in Tokyo.</p><p><b>■ About this work</b></p><p>Tsukioka Yoshitoshi – \"Moon over Musashi Plain (Musashino no Tsuki)\", from the series One Hundred Aspects of the Moon. In the pampas grass of the wide Musashi Plain, a fox grooms itself and gazes at its own reflection in the water under the full moon — perhaps preparing to take human form, as foxes do in Japanese folklore.</p><p><b>■ About this print</b></p><p>This is a modern reproduction (not an antique original), made by Takahashi Kobo, a traditional ukiyo-e woodblock print workshop in Tokyo founded in the 1850s. Based on the original ukiyo-e, every sheet is hand-carved and hand-printed one by one with water-based pigments on Japanese paper, using the same traditional techniques used in Yoshitoshi's time. Unlike posters or giclée prints, you can see the soft colors and subtle texture that only a true woodblock print has.</p><p><b>■ Details</b></p><ul><li>Artist: Tsukioka Yoshitoshi (1839–1892)</li><li>Title: Moon over Musashi Plain (Musashino no Tsuki), One Hundred Aspects of the Moon</li><li>Image size: approx. 22.5 × 33 cm (8.9 × 13.0 in) (excluding margins)</li><li>Publisher: Takahashi Kobo, Tokyo</li><li>Condition: New, unframed</li></ul><p><b>■ Shipping &amp; Packaging</b></p><ul><li>Ships from Fukuoka, Japan, by Japan Post EMS with tracking.</li><li>Packed flat between rigid boards in a protective sleeve so your print arrives without bends or creases.</li><li>The print is obtained from the publisher after your order. Please allow about 7 business days before shipment.</li><li>US buyers: import duties are prepaid (DDP), so there are no extra charges on delivery.</li></ul><p><b>■ Please note</b></p><p>Woodblock prints are made by hand, so slight variations in color and registration are part of their character, not defects. Colors may look slightly different depending on your screen.</p>",
+ "immediatePay": true,
+ "enabledForGuestCheckout": true,
+ "eligibleForInlineCheckout": true,
+ "lotSize": 0,
+ "legacyItemId": "880179941113",
+ "priorityListing": false,
+ "adultOnly": false,
+ "categoryId": "360",
+ "listingMarketplaceId": "EBAY_US"
+}
