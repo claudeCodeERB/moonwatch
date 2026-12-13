@@ -178,10 +178,11 @@ class SourceParsersTest {
     }
 
     @Test
-    void TC14_recordedBrowseResponse_parseEbay_returnsFullSizePhotosAndCleanItemUrls() {
+    void TC14_recordedBrowseResponse_parseEbay_skipsBooksAndReturnsFullSizePhotosAndCleanItemUrls() {
         List<RawListing> listings = EbayBrowseSource.parse(TestSupport.fixture("ebay/search-live.json"), source("ebay"));
 
-        assertEquals(3, listings.size());
+        assertEquals(2, listings.size());
+        assertTrue(listings.stream().noneMatch(l -> l.title().contains("Book")));
         assertTrue(listings.stream().flatMap(l -> l.imageUrls().stream()).allMatch(u -> u.endsWith("/s-l1600.jpg")));
         assertTrue(listings.stream().allMatch(l -> l.url().matches("https://www\\.ebay\\.com/itm/\\d+")));
     }

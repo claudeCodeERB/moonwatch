@@ -16,6 +16,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class EbayBrowseSource implements ListingSource {
 
@@ -72,7 +73,15 @@ public class EbayBrowseSource implements ListingSource {
     public static List<RawListing> parse(String json, SourceConfig config) {
         List<RawListing> listings = new ArrayList<>();
         try {
+            Set<String> excluded = Set.of(config.setting("exclude-categories", "").split("\\s*,\\s*"));
             for (JsonNode item : Json.MAPPER.readTree(json).path("itemSummaries")) {
+                boolean excludedCategory = false;
+                for (JsonNode category : item.path("categories")) {
+                    excludedCategory |= excluded.contains(category.path("categoryId").asText());
+                }
+                if (excludedCategory) {
+                    continue;
+                }
                 boolean auction = false;
                 for (JsonNode option : item.path("buyingOptions")) {
                     auction |= option.asText().equals("AUCTION");
