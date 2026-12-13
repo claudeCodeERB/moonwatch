@@ -21,10 +21,12 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
 5. `decide` validates it against `schema/assessment.schema.json` and alerts only when one of these holds:
    - **Strong deal:** verdict `alert`, confidence not low, photos not insufficient, an original or later Meiji
      printing, and condition-adjusted fair value / landed cost of at least **1.3**.
-   - **Missing design:** a design you do not own (from `reference/owned.csv`), same edition and photo rules, and a
-     ratio of at least 1.0. This rule stays off while `owned.csv` is empty, so an empty collection never turns every
-     fair price into an alert.
-   - **Price drop:** a watched listing whose new price lifts it over the strong-deal bar.
+   - **Owned design:** when every design in the listing is already in `reference/owned.csv`, the same rules apply
+     but the ratio must reach **2.0** (`decision.owned-alert-ratio`), so a print you own only interrupts you when it
+     is an exceptional deal.
+   - **Price drop:** a watched listing whose new price lifts it over the bar that applies to it.
+
+   Each alert attaches the listing's first photo at full size, shown inline in the email.
 
 Everything else is recorded as WATCHED or PASSED with no email. The weekly digest is off by default
 (`digest.enabled: false`).
@@ -59,7 +61,7 @@ WordPress dealer with `adapter: rss`.
   and should be checked. `premium_tier` is blank (treated as 2) until you fill it in.
 - `reference/comps.csv`: seeded with 173 sold prices from Egenolf and Ronin (dealer retail, so above auction hammer
   prices) covering 64 designs. Add auction results as you have them.
-- `reference/owned.csv`: your collection. Empty for now.
+- `reference/owned.csv`: your collection, one row per print by Stevenson number. It sets which listings need the higher owned-design bar.
 - `reference/edition-notes.md`, `reference/buying-rules.md`: templates for you to fill in.
 
 Run `java -jar target/moonwatch.jar check-reference` after editing a CSV.

@@ -41,7 +41,7 @@ public record AppConfig(
                            int prescreenMinComps) {
     }
 
-    public record Decision(BigDecimal alertRatio, BigDecimal missingDesignRatio,
+    public record Decision(BigDecimal alertRatio, BigDecimal ownedAlertRatio,
                            Map<String, BigDecimal> conditionFactors) {
     }
 

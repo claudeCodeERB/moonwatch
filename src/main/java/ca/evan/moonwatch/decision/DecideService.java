@@ -17,18 +17,22 @@ import ca.evan.moonwatch.util.Json;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 public class DecideService {
 
@@ -124,8 +128,8 @@ public class DecideService {
             }
             boolean groupAlerted = byId.values().stream().anyMatch(o -> !o.id().equals(listing.id())
                     && o.groupKey().equals(listing.groupKey()) && o.status() == ListingStatus.ALERTED);
-            DecisionRules.Evaluation evaluation = rules.evaluate(record, cost, Set.of());
-            if (evaluation.decision() == ListingStatus.ALERTED && evaluation.rule().equals("strong deal") && !groupAlerted) {
+            DecisionRules.Evaluation evaluation = rules.evaluate(record, cost, toolkit.reference().owned());
+            if (evaluation.decision() == ListingStatus.ALERTED && !groupAlerted) {
                 DecisionRules.Evaluation drop = new DecisionRules.Evaluation(evaluation.dealRatio(),
                         evaluation.fairMidAdjustedCad(), ListingStatus.ALERTED, "price drop");
                 byId.put(listing.id(), listing.withStatus(ListingStatus.ALERTED, "price drop"));
@@ -142,8 +146,41 @@ public class DecideService {
             earlierText = "same print as earlier listing " + listing.duplicateGroup();
         }
         OutboxEmail email = renderer.render(listing, source == null ? listing.source() : source.name(),
-                source == null ? 3 : source.tier(), assessment, cost, evaluation, now, earlierText);
+                source == null ? 3 : source.tier(), assessment, cost, evaluation, now, earlierText, photo(listing));
         return Outbox.write(toolkit.workspace().work("outbox"), email).toString();
+    }
+
+    private OutboxEmail.Attachment photo(Listing listing) {
+        String name = CandidateFolders.folderName(listing.id());
+        byte[] bytes = null;
+        if (!listing.imageUrls().isEmpty()) {
+            try {
+                bytes = toolkit.downloader().download(listing.imageUrls().getFirst());
+            } catch (RuntimeException e) {
+                bytes = null;
+            }
+        }
+        try {
+            if (bytes == null || bytes.length == 0) {
+                Path prepared = toolkit.workspace().work("candidates", name, "images", "01.jpg");
+                if (!Files.exists(prepared)) {
+                    return null;
+                }
+                bytes = Files.readAllBytes(prepared);
+            }
+            String mime = URLConnection.guessContentTypeFromStream(new ByteArrayInputStream(bytes));
+            if (mime == null || !mime.startsWith("image/")) {
+                mime = "image/jpeg";
+            }
+            String filename = name + "." + mime.substring("image/".length()).replace("jpeg", "jpg");
+            Path file = toolkit.workspace().work("outbox", "photos", filename).toAbsolutePath();
+            Files.createDirectories(file.getParent());
+            Files.write(file, bytes);
+            String sha256 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            return new OutboxEmail.Attachment(file.toString(), filename, mime, sha256, true);
+        } catch (IOException | NoSuchAlgorithmException e) {
+            return null;
+        }
     }
 
     private JsonNode record(Listing listing, JsonNode assessment, LandedCost cost, DecisionRules.Evaluation evaluation, Instant now) {

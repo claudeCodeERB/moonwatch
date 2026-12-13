@@ -33,15 +33,14 @@ public class DecisionRules {
         }
         boolean qualifying = QUALIFYING_EDITIONS.contains(edition);
         boolean trustworthy = !confidence.equals("low") && !photos.equals("insufficient");
-        if (verdict.equals("alert") && trustworthy && qualifying && ratio.compareTo(config.alertRatio()) >= 0) {
-            return new Evaluation(ratio, fairMid, ListingStatus.ALERTED, "strong deal");
+        boolean alreadyOwned = ownsEveryDesign(assessment, owned);
+        BigDecimal bar = alreadyOwned ? config.ownedAlertRatio() : config.alertRatio();
+        boolean clearsBar = ratio.compareTo(bar) >= 0;
+        if (verdict.equals("alert") && trustworthy && qualifying && clearsBar) {
+            return new Evaluation(ratio, fairMid, ListingStatus.ALERTED, alreadyOwned ? "exceptional deal on an owned design" : "strong deal");
         }
-        boolean missingDesign = !owned.isEmpty() && hasUnownedDesign(assessment, owned);
-        if (missingDesign && trustworthy && qualifying && !verdict.equals("pass")
-                && ratio.compareTo(config.missingDesignRatio()) >= 0) {
-            return new Evaluation(ratio, fairMid, ListingStatus.ALERTED, "missing design");
-        }
-        return new Evaluation(ratio, fairMid, fallback, ratio.compareTo(config.alertRatio()) >= 0 ? "near miss" : "below threshold");
+        String rule = clearsBar ? "near miss" : alreadyOwned ? "owned design, below the owned bar" : "below threshold";
+        return new Evaluation(ratio, fairMid, fallback, rule);
     }
 
     BigDecimal adjustedFairMid(JsonNode assessment) {
@@ -54,14 +53,18 @@ public class DecisionRules {
         return mid.multiply(factor).setScale(2, RoundingMode.HALF_UP);
     }
 
-    private static boolean hasUnownedDesign(JsonNode assessment, Set<Integer> owned) {
-        for (JsonNode design : assessment.path("designs")) {
+    private static boolean ownsEveryDesign(JsonNode assessment, Set<Integer> owned) {
+        JsonNode designs = assessment.path("designs");
+        if (owned.isEmpty() || designs.isEmpty()) {
+            return false;
+        }
+        for (JsonNode design : designs) {
             JsonNode number = design.path("stevenson_number");
-            if (number.isInt() && !owned.contains(number.asInt()) && !design.path("match_confidence").asText().equals("low")) {
-                return true;
+            if (!number.isInt() || !owned.contains(number.asInt()) || design.path("match_confidence").asText().equals("low")) {
+                return false;
             }
         }
-        return false;
+        return true;
     }
 
     public record Evaluation(BigDecimal dealRatio, BigDecimal fairMidAdjustedCad, ListingStatus decision, String rule) {

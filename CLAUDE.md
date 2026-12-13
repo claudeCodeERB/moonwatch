@@ -42,7 +42,10 @@ deterministic step. Claude does the photo assessment and the Gmail steps. All st
 8. **Decide.** `mw decide`. If it exits with schema errors, fix each listed file once and run `mw decide` again.
    Then `mw feedback`, and `mw digest` when preflight said the digest is due.
 9. **Send.** For each file in `work/outbox/`, send it with the Gmail connector's send tool to its `to` address with
-   its `subject`, using `body_html` if the tool supports HTML, else `body_text`. Then run
+   its `subject`, using `body_html` if the tool supports HTML, else `body_text`. Pass every entry of its
+   `attachments` list as an attachment, in order, with its `filename`, `mime_type` and `inline` flag, and as content
+   the file reference `sha256:<sha256>:<path>` built from that entry. The first inline attachment is the photo that
+   `body_html` shows as `cid:att0`. Then run
    `mw mark-sent --file <name>.json --message-id <gmail message id> --thread-id <gmail thread id>`.
 10. **Finish.** `mw finish`, then `git add data/`, `git commit -m "run: <ISO time> (<new> new, <alerts> alerts)"`
     using the line `mw finish` prints, and `git push origin main`. If the push is rejected, `git pull --rebase` and

@@ -20,6 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,7 +36,7 @@ class EndToEndTest {
     void TC01_recordedDealerPages_ingestPrepareDecide_alertsOnlyTheStrongDeal() throws Exception {
         Workspace workspace = TestSupport.workspace(dir);
         Files.writeString(workspace.config("moonwatch.yaml"),
-                Files.readString(workspace.config("moonwatch.yaml")).replace("to: \"\"", "to: \"owner@example.com\""));
+                Files.readString(workspace.config("moonwatch.yaml")).replaceFirst("(?m)^  to: .*$", "  to: \"owner@example.com\""));
         Toolkit toolkit = TestSupport.toolkit(workspace, TestSupport.NOW, new TestSupport.Images());
         writeRaw(workspace, "harashobo", HaraShoboSource.parse(TestSupport.fixture("harashobo/search-tsuki-hyakushi.html"), workspace.source("harashobo")));
         writeRaw(workspace, "ronin", RoninApiSource.parse(TestSupport.fixture("ronin/items-search.json"), workspace.source("ronin")));
@@ -58,6 +60,11 @@ class EndToEndTest {
         assertEquals(List.of("harashobo:39335"), email.listingIds());
         assertTrue(email.subject().startsWith("[Moon] #61 Gojo Bridge Moon · CA$"));
         assertTrue(email.bodyText().contains("Ask the seller") || email.bodyText().contains("strong deal"));
+        OutboxEmail.Attachment photo = email.attachments().getFirst();
+        assertTrue(photo.inline() && photo.mimeType().startsWith("image/"));
+        assertTrue(email.bodyHtml().contains("src=\"cid:att0\""));
+        assertEquals(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(Path.of(photo.path())))),
+                photo.sha256());
         List<Listing> listings = toolkit.listings();
         assertEquals(ListingStatus.ALERTED, status(listings, "harashobo:39335"));
         assertEquals(ListingStatus.WATCHED, status(listings, "ronin:JP-210505"));

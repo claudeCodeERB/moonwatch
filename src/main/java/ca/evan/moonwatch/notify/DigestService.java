@@ -74,7 +74,7 @@ public class DigestService {
         String text = String.join("\n", lines);
         String html = "<pre style=\"font-family:sans-serif\">" + AlertRenderer.escape(text) + "</pre>";
         String prefix = toolkit.config().notification().subjectPrefix() == null ? "[Moon]" : toolkit.config().notification().subjectPrefix();
-        return new OutboxEmail("DIGEST", toolkit.config().notification().to(), prefix + " Weekly digest", text, html, List.of());
+        return new OutboxEmail("DIGEST", toolkit.config().notification().to(), prefix + " Weekly digest", text, html, List.of(), List.of());
     }
 
     private static BigDecimal ratio(JsonNode record) {

@@ -31,7 +31,8 @@ public class AlertRenderer {
     }
 
     public OutboxEmail render(Listing listing, String sourceName, int tier, JsonNode assessment, LandedCost cost,
-                              DecisionRules.Evaluation evaluation, Instant now, String earlierAssessment) {
+                              DecisionRules.Evaluation evaluation, Instant now, String earlierAssessment,
+                              OutboxEmail.Attachment photo) {
         JsonNode valuation = assessment.path("valuation");
         String design = designLabel(assessment);
         String fair = "CA$" + money(valuation.path("fair_hammer_low_cad").decimalValue()) + " to "
@@ -85,12 +86,16 @@ public class AlertRenderer {
         lines.add("Photo analysis is triage, not authentication: ask for a condition report before buying.");
         lines.add("Reply with \"good\" or \"bad\" on the first line (plus an optional note) to tune future alerts.");
         String text = String.join("\n", lines);
-        return new OutboxEmail("ALERT", to, subject.toString(), text, html(lines, listing), List.of(listing.id()));
+        return new OutboxEmail("ALERT", to, subject.toString(), text, html(lines, listing, photo), List.of(listing.id()),
+                photo == null ? List.of() : List.of(photo));
     }
 
-    private static String html(List<String> lines, Listing listing) {
+    private static String html(List<String> lines, Listing listing, OutboxEmail.Attachment photo) {
         StringBuilder html = new StringBuilder("<div style=\"font-family:sans-serif\">");
-        if (!listing.imageUrls().isEmpty()) {
+        if (photo != null) {
+            html.append("<p><a href=\"").append(escape(listing.url())).append("\"><img src=\"cid:att0\" alt=\"")
+                    .append(escape(listing.title())).append("\" style=\"max-width:600px\"></a></p>");
+        } else if (!listing.imageUrls().isEmpty()) {
             html.append("<p><a href=\"").append(escape(listing.url())).append("\"><img src=\"")
                     .append(escape(listing.imageUrls().getFirst())).append("\" style=\"max-width:360px\"></a></p>");
         }
