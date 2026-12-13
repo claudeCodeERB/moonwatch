@@ -43,11 +43,18 @@ Everything else is recorded as WATCHED or PASSED with no email. The weekly diges
 | Richard Kruml | `kruml` | WordPress RSS feed | Live, fixture recorded |
 | Scholten Japanese Art | `scholten` | Yoshitoshi inventory page | Live, fixture recorded |
 | Shukado | `shukado` | Yoshitoshi artist page + item pages (Shift_JIS) | Live, fixture recorded |
-| eBay | `ebay` | Browse API `item_summary/search` | Built, waits for `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` |
+| eBay | `ebay` | Browse API `item_summary/search`, then `item/{id}` for each prepared candidate | Live with `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` |
 | eBay, LiveAuctioneers, Invaluable saved searches | `*-alerts` | Gmail label `moonwatch/alerts`, parsed in Java, Claude extracts unknown formats | Built, waits for the Gmail labels and saved searches |
 | Waddington's | `waddingtons` | | Disabled: `bid.waddingtons.ca` blocks automated requests (CloudFront 403); covered by auction-platform alerts |
 | Zacke | `zacke` | | Disabled: Cloudflare challenge (HTTP 403); reach it through LiveAuctioneers/Invaluable alerts |
 | Yahoo Auctions Japan via Buyee | `buyee` | | Disabled: HTTP 403 to automated requests, not bypassed by design |
+
+eBay details: with `ship-to-country: "CA"` (and optionally `ship-to-postal`) in its settings, the search keeps only
+items that ship to Canada and returns the seller's real shipping quote and item country, which the landed cost uses
+in place of the country table. Before a candidate folder is written, `prepare` fetches the full item: condition,
+item specifics, return policy and the description go into `context.md` (never `data/`, and no seller details are
+kept anywhere). An item whose seller declares a reproduction in its item specifics, for example
+`Original/Reproduction: Antique Reproduction`, is marked PASSED without using an assessment slot.
 
 Any other Shopify dealer can be added with a few lines in `config/sources.yaml` (`adapter: shopify`), and any
 WordPress dealer with `adapter: rss`.

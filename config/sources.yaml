@@ -90,7 +90,7 @@ sources:
     country: US
     currency: USD
     note: "needs EBAY_CLIENT_ID and EBAY_CLIENT_SECRET in the environment"
-    settings: { marketplace: "EBAY_US", limit: "50", description-relevance: "true", exclude-categories: "267, 11233, 11700, 11450" }
+    settings: { marketplace: "EBAY_US", limit: "50", description-relevance: "true", exclude-categories: "267, 11233, 11700, 11450", ship-to-country: "CA" }
 
   - code: ebay-alerts
     name: eBay saved-search emails

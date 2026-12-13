@@ -188,6 +188,28 @@ class SourceParsersTest {
     }
 
     @Test
+    void TC15_canadaSearchResponse_parseEbay_readsItemCountryAndShippingQuote() {
+        List<RawListing> listings = EbayBrowseSource.parse(TestSupport.fixture("ebay/search-ca.json"), source("ebay"));
+
+        assertEquals(2, listings.size());
+        assertTrue(listings.stream().allMatch(l -> l.shipping().fromCountry().equals("JP")
+                && l.shipping().cost().compareTo(BigDecimal.ZERO) == 0 && l.shipping().currency().equals("USD")));
+    }
+
+    @Test
+    void TC16_recordedItemResponses_parseDetails_readsSellerDetailsAndDeclaredReproduction() {
+        ItemDetails original = EbayBrowseSource.parseDetails(TestSupport.fixture("ebay/item-original.json"));
+        ItemDetails reproduction = EbayBrowseSource.parseDetails(TestSupport.fixture("ebay/item-reproduction.json"));
+
+        assertEquals("Original", original.specifics().get("Original/Reproduction"));
+        assertTrue(original.declaredReproduction().isEmpty());
+        assertEquals("Returns accepted within 30 calendar days, buyer pays return shipping", original.returns());
+        assertTrue(original.description().contains("backing applied"));
+        assertEquals(new BigDecimal("35.00"), original.shipping().cost());
+        assertEquals("Original/Reproduction: Antique Reproduction", reproduction.declaredReproduction().orElseThrow());
+    }
+
+    @Test
     void TC12_errorBody_parseEbay_throwsIllegalArgument() {
         assertThrows(IllegalArgumentException.class, () -> EbayBrowseSource.parse("<html>502</html>", source("ebay")));
     }

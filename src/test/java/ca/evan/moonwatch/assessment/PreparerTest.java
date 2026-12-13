@@ -1,0 +1,94 @@
+package ca.evan.moonwatch.assessment;
+
+import ca.evan.moonwatch.TestSupport;
+import ca.evan.moonwatch.cli.Toolkit;
+import ca.evan.moonwatch.config.Workspace;
+import ca.evan.moonwatch.cost.FxRates;
+import ca.evan.moonwatch.listing.Listing;
+import ca.evan.moonwatch.listing.ListingStatus;
+import ca.evan.moonwatch.listing.ListingType;
+import ca.evan.moonwatch.source.Http;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.net.InetSocketAddress;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PreparerTest {
+
+    private static final String ORIGINAL = "v1|168917764071|0";
+    private static final String REPRODUCTION = "v1|880179941113|0";
+
+    @TempDir
+    Path dir;
+
+    @Test
+    void TC01_ebayCandidates_prepare_skipsDeclaredReproductionAndWritesSellerDetails() throws IOException {
+        List<String> contexts = new ArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/identity/v1/oauth2/token", exchange -> respond(exchange, "{\"access_token\":\"t\"}"));
+        server.createContext("/buy/browse/v1/item/", exchange -> {
+            contexts.add(exchange.getRequestHeaders().getFirst("X-EBAY-C-ENDUSERCTX"));
+            String path = exchange.getRequestURI().getRawPath();
+            respond(exchange, TestSupport.fixture(path.contains("880179941113") ? "ebay/item-reproduction.json" : "ebay/item-original.json"));
+        });
+        server.start();
+        try {
+            Workspace workspace = TestSupport.workspace(dir);
+            Path sources = workspace.config("sources.yaml");
+            Files.writeString(sources, Files.readString(sources).replace("ship-to-country: \"CA\"",
+                    "ship-to-country: \"CA\", base-url: \"http://127.0.0.1:" + server.getAddress().getPort() + "\""));
+            Http http = new Http(HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY).build(), "moonwatch-test", 0, 5,
+                    System::currentTimeMillis);
+            Toolkit toolkit = new Toolkit(workspace, Clock.fixed(TestSupport.NOW, ZoneOffset.UTC), http,
+                    new TestSupport.Images()::bytes, () -> FxRates.parseValet(TestSupport.fixture("boc/observations.json")));
+            toolkit.saveListings(List.of(candidate(ORIGINAL, "Yoshitoshi Chikubushima Moon"),
+                    candidate(REPRODUCTION, "Yoshitoshi Fox Musashi Moon")));
+
+            List<String> prepared = new Preparer(toolkit, Map.of("EBAY_CLIENT_ID", "id", "EBAY_CLIENT_SECRET", "secret")).prepare();
+
+            assertEquals(List.of("ebay:" + ORIGINAL), prepared);
+            Listing reproduction = toolkit.listings().stream().filter(l -> l.externalId().equals(REPRODUCTION)).findFirst().orElseThrow();
+            assertEquals(ListingStatus.PASSED, reproduction.status());
+            assertTrue(reproduction.filterReason().contains("Antique Reproduction"));
+            Listing original = toolkit.listings().stream().filter(l -> l.externalId().equals(ORIGINAL)).findFirst().orElseThrow();
+            assertEquals("JP", original.shipping().fromCountry());
+            Path folder = workspace.work("candidates").resolve(Files.list(workspace.work("candidates")).findFirst().orElseThrow().getFileName());
+            String context = Files.readString(folder.resolve("context.md"));
+            assertTrue(context.contains("Seller's listing details") && context.contains("backing applied"));
+            assertTrue(context.contains("seller's shipping quote"));
+            assertTrue(contexts.stream().allMatch(c -> c.contains("country%3DCA")));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private static Listing candidate(String itemId, String title) {
+        return new Listing("ebay:" + itemId, "ebay", itemId, "https://www.ebay.com/itm/" + itemId.split("\\|")[1], title, "",
+                new BigDecimal("300"), "USD", null, ListingType.FIXED_PRICE, null, null, null, TestSupport.NOW, TestSupport.NOW,
+                ListingStatus.CANDIDATE, null, List.of(), null, null, List.of(), true, null);
+    }
+
+    private static void respond(HttpExchange exchange, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+        exchange.sendResponseHeaders(200, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
+    }
+}

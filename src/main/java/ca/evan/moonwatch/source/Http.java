@@ -44,7 +44,7 @@ public class Http {
         this(buildClient(System.getenv()), userAgent, minDelayMillis, timeoutSeconds, System::currentTimeMillis);
     }
 
-    Http(HttpClient client, String userAgent, long minDelayMillis, int timeoutSeconds, LongSupplier clock) {
+    public Http(HttpClient client, String userAgent, long minDelayMillis, int timeoutSeconds, LongSupplier clock) {
         this.client = client;
         this.userAgent = userAgent;
         this.minDelayMillis = minDelayMillis;

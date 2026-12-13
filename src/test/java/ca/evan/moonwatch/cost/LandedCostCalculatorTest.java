@@ -3,6 +3,7 @@ package ca.evan.moonwatch.cost;
 import ca.evan.moonwatch.TestSupport;
 import ca.evan.moonwatch.config.AppConfig;
 import ca.evan.moonwatch.config.Workspace;
+import ca.evan.moonwatch.listing.Shipping;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +12,7 @@ import java.math.RoundingMode;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LandedCostCalculatorTest {
 
@@ -51,5 +53,16 @@ class LandedCostCalculatorTest {
         assertEquals(fx.toCad(new BigDecimal("80000"), "JPY"), cost.priceCad());
         assertEquals(new BigDecimal("90.00"), cost.shippingCad());
         assertEquals(cost.priceCad().add(cost.shippingCad()).add(cost.hstCad()), cost.totalCad());
+    }
+
+    @Test
+    void TC04_sellerShippingQuote_calculate_usesQuoteAndItemCountry() {
+        LandedCost quoted = calculator.calculate(new BigDecimal("100"), "USD", BigDecimal.ZERO, "JP",
+                new Shipping("JP", new BigDecimal("10"), "USD"));
+        LandedCost estimated = calculator.calculate(new BigDecimal("100"), "USD", BigDecimal.ZERO, "JP");
+
+        assertEquals(fx.toCad(new BigDecimal("10"), "USD"), quoted.shippingCad());
+        assertEquals(new BigDecimal("90.00"), estimated.shippingCad());
+        assertTrue(quoted.note().contains("import from JP") && quoted.note().contains("seller's shipping quote"));
     }
 }
