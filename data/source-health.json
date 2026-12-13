@@ -1,0 +1,55 @@
+{
+  "artsanddesigns" : {
+    "consecutive_failures" : 0,
+    "last_count" : 6,
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z",
+    "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
+  },
+  "ebay" : {
+    "consecutive_failures" : 0,
+    "last_error" : "skipped: EBAY_CLIENT_ID and EBAY_CLIENT_SECRET are not set",
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z"
+  },
+  "egenolf" : {
+    "consecutive_failures" : 0,
+    "last_count" : 250,
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z",
+    "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
+  },
+  "harashobo" : {
+    "consecutive_failures" : 0,
+    "last_count" : 7,
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z",
+    "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
+  },
+  "kruml" : {
+    "consecutive_failures" : 0,
+    "last_count" : 20,
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z",
+    "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
+  },
+  "mie" : {
+    "consecutive_failures" : 0,
+    "last_count" : 250,
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z",
+    "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
+  },
+  "ronin" : {
+    "consecutive_failures" : 0,
+    "last_count" : 380,
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z",
+    "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
+  },
+  "scholten" : {
+    "consecutive_failures" : 0,
+    "last_count" : 31,
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z",
+    "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
+  },
+  "shukado" : {
+    "consecutive_failures" : 0,
+    "last_count" : 60,
+    "last_fetch_at" : "2026-12-13T06:29:09.713882727Z",
+    "last_ok_at" : "2026-12-13T06:29:09.713882727Z"
+  }
+}
