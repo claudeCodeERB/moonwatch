@@ -42,7 +42,11 @@ public record AppConfig(
     }
 
     public record Decision(BigDecimal alertRatio, BigDecimal ownedAlertRatio,
-                           Map<String, BigDecimal> conditionFactors) {
+                           Map<String, BigDecimal> conditionFactors, Map<String, BigDecimal> publisherMarginFactors) {
+
+        public Decision {
+            publisherMarginFactors = publisherMarginFactors == null ? Map.of() : Map.copyOf(publisherMarginFactors);
+        }
     }
 
     public record Digest(boolean enabled, DayOfWeek day, LocalTime after) {

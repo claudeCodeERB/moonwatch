@@ -28,7 +28,7 @@ public class DecisionRulesTest {
         try {
             return (ObjectNode) Json.MAPPER.readTree("""
                     {"designs":[{"stevenson_number":61,"title_en":"Gojo Bridge Moon","match_confidence":"high"}],
-                     "edition":{"assessment":"%s","evidence":["publisher seal"],"confidence":"high"},
+                     "edition":{"assessment":"%s","publisher_margin":"present","evidence":["publisher seal"],"confidence":"high"},
                      "condition":{"overall":"very_good","photo_quality":"sufficient","flags":[]},
                      "valuation":{"fair_hammer_low_cad":%d,"fair_hammer_high_cad":%d,"comps_used":[2],"reasoning":"comps"},
                      "verdict":"%s","confidence":"high","summary":"s","questions_for_seller":[],"translated_text":null}
@@ -89,5 +89,19 @@ public class DecisionRulesTest {
 
         assertEquals(ListingStatus.ALERTED, evaluation.decision());
         assertEquals("exceptional deal on an owned design", evaluation.rule());
+    }
+
+    @Test
+    void TC07_publisherMarginAbsentOrHidden_adjustedFairMid_docksValueByConfiguredFactor() {
+        ObjectNode absent = assessment("watch", "original_meiji", 1000, 1000);
+        ((ObjectNode) absent.path("edition")).put("publisher_margin", "absent");
+        ObjectNode hidden = assessment("watch", "original_meiji", 1000, 1000);
+        ((ObjectNode) hidden.path("edition")).put("publisher_margin", "hidden");
+        ObjectNode recordedBeforeTheField = assessment("watch", "original_meiji", 1000, 1000);
+        ((ObjectNode) recordedBeforeTheField.path("edition")).remove("publisher_margin");
+
+        assertEquals(new BigDecimal("500.00"), rules.adjustedFairMid(absent));
+        assertEquals(new BigDecimal("700.00"), rules.adjustedFairMid(hidden));
+        assertEquals(new BigDecimal("1000.00"), rules.adjustedFairMid(recordedBeforeTheField));
     }
 }

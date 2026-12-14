@@ -25,6 +25,9 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
      but the ratio must reach **2.0** (`decision.owned-alert-ratio`), so a print you own only interrupts you when it
      is an exceptional deal.
    - **Price drop:** a watched listing whose new price lifts it over the bar that applies to it.
+   - **Publisher marks:** the assessor reports whether the publisher's marks in the left margin are `present`,
+     `absent` (trimmed off or never printed) or `hidden` (framed or not photographed). Fair value is multiplied by
+     `decision.publisher-margin-factors` (1.0, 0.5 and 0.7), so a print without visible marks rarely alerts.
 
    Each alert attaches the listing's first photo at full size, shown inline in the email.
 

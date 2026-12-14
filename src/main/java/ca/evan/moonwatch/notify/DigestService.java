@@ -87,8 +87,8 @@ public class DigestService {
                     + AlertRenderer.money(record.path("valuation").path("fair_hammer_high_cad").decimalValue()) + " fair");
             lines.add(sourceName(listing.source()) + " · asking " + listing.price().toPlainString() + " " + listing.currency()
                     + (listing.auctionEndsAt() == null ? "" : " · auction ends " + DAY.format(listing.auctionEndsAt().atZone(zone))));
-            lines.add("Edition: " + record.path("edition").path("assessment").asText().replace('_', ' ') + " · condition: "
-                    + record.path("condition").path("overall").asText().replace('_', ' '));
+            lines.add("Edition: " + record.path("edition").path("assessment").asText().replace('_', ' ')
+                    + AlertRenderer.marginNote(record) + " · condition: " + record.path("condition").path("overall").asText().replace('_', ' '));
             lines.add(record.path("summary").asText());
             text.add("");
             text.add(heading);
