@@ -50,7 +50,9 @@ public class DecisionRules {
                 .divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP);
         String overall = assessment.path("condition").path("overall").asText("unknown");
         BigDecimal factor = config.conditionFactors().getOrDefault(overall, BigDecimal.ONE);
-        return mid.multiply(factor).setScale(2, RoundingMode.HALF_UP);
+        String margin = assessment.path("edition").path("publisher_margin").asText("present");
+        BigDecimal marginFactor = config.publisherMarginFactors().getOrDefault(margin, BigDecimal.ONE);
+        return mid.multiply(factor).multiply(marginFactor).setScale(2, RoundingMode.HALF_UP);
     }
 
     private static boolean ownsEveryDesign(JsonNode assessment, Set<Integer> owned) {

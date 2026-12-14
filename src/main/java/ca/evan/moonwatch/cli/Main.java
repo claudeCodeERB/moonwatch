@@ -38,7 +38,7 @@ import java.util.concurrent.Callable;
 
 @Command(name = "moonwatch", mixinStandardHelpOptions = true,
         subcommands = {Main.Preflight.class, Main.Fetch.class, Main.Ingest.class, Main.Prepare.class, Main.Decide.class,
-                Main.FeedbackCommand.class, Main.Digest.class, Main.MarkSent.class, Main.Finish.class,
+                Main.FeedbackCommand.class, Main.Digest.class, Main.Reassess.class, Main.MarkSent.class, Main.Finish.class,
                 Main.CheckReference.class})
 public class Main {
 
@@ -187,6 +187,22 @@ public class Main {
                 return 0;
             }
             System.out.println("Outbox: " + Outbox.write(toolkit.workspace().work("outbox"), digest.render()));
+            return 0;
+        }
+    }
+
+    @Command(name = "reassess", description = "Queue an open listing to be prepared and assessed again on the next run.")
+    static class Reassess extends Base {
+        @Option(names = "--listing", required = true)
+        String listing;
+
+        @Override
+        public Integer call() {
+            if (!new Preparer(toolkit(parent)).requeue(listing)) {
+                System.out.println("No open listing with id " + listing + ".");
+                return 1;
+            }
+            System.out.println("Queued " + listing + " for assessment on the next run.");
             return 0;
         }
     }

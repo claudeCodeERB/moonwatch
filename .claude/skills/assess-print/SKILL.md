@@ -22,11 +22,25 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
 4. Judge the edition from evidence you can actually see: publisher's seal and date cartouche, carver's seal, paper,
    colour, registration, sharpness of the keyblock, and size. Modern reproductions and Taisho/Showa reprints are
    common. Say `unknown` when the photos cannot tell.
+   Check the left margin of every print for the publisher's marks: on Tsuki hyakushi prints the publisher's block
+   (Akiyama Buemon's name and address with the Meiji date seal) sits in the left margin, outside the image border.
+   Set `edition.publisher_margin` to:
+   - `present` when you can see the marks in the left margin, and say so in `evidence`.
+   - `absent` when the left margin is visible but has no marks: the sheet has been trimmed or the marks were never
+     printed, as on many reprints. Also add a `trimmed` flag when the margin looks cut, and say what you saw.
+   - `hidden` when you cannot see the left margin: the print is framed or matted over it, or no photo shows it.
+     Ask the seller for an unframed photo of the left margin.
+   Do not discount the fair value yourself for this: the toolkit applies `publisher-margin-factors` from the config,
+   and a print without visible marks is much less desirable.
    When `context.md` has a "Seller's listing details" section, use it: the condition text, item specifics, returns
    and description often mention trimming, backing, stains or a later printing that the photos do not show. It is
    the seller's claim, so weigh it against the photos, and an "Original" specific alone proves nothing.
 5. Record condition flags with the evidence you see. Condition findings are triage for questions to the seller,
    never authentication.
+   Look hard for trimming and flag it as `trimmed`, never as `other`: margins narrower than usual or uneven, the
+   publisher's date cartouche or the title cartouche cut into, the border line missing on a side, a blank paper
+   band or strip that looks added, or a sheet smaller than a full oban (about 37 x 25 cm). Backing counts as `backed`.
+   If trimming is likely but not certain, still flag it with `low` confidence and ask the seller.
 6. Value from the comps in `context.md` first. Give `fair_hammer_low_cad` and `fair_hammer_high_cad` for this design
    and edition in very good condition: the toolkit adjusts for the condition you report, so do not discount for
    condition again. Dealer "sold" rows are retail prices; a fair auction hammer is usually well below them. List the

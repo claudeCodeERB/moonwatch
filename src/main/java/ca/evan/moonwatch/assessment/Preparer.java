@@ -109,6 +109,19 @@ public class Preparer {
         return prepared;
     }
 
+    public boolean requeue(String listingId) {
+        List<Listing> all = new ArrayList<>(toolkit.listings());
+        for (int i = 0; i < all.size(); i++) {
+            Listing listing = all.get(i);
+            if (listing.id().equals(listingId) && listing.status().isOpen()) {
+                all.set(i, listing.withStatus(ListingStatus.CANDIDATE, null).withNeedsAssessment(true));
+                toolkit.saveListings(all);
+                return true;
+            }
+        }
+        return false;
+    }
+
     int prescreen(List<Listing> listings) {
         int count = 0;
         for (int i = 0; i < listings.size(); i++) {

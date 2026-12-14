@@ -27,7 +27,7 @@ class DigestServiceTest {
     Path dir;
 
     @Test
-    void TC01_assessedListingsAndEndedOnes_render_ranksTopFiveOpenByValueFactorWithPhotos() throws IOException {
+    void TC01_assessedListingsWithEndedAndTrimmedOnes_render_ranksTopFiveUntrimmedOpenByValueFactorWithPhotos() throws IOException {
         Workspace workspace = TestSupport.workspace(dir);
         Toolkit toolkit = TestSupport.toolkit(workspace, TestSupport.NOW, new TestSupport.Images());
         List<Listing> listings = new ArrayList<>();
@@ -43,6 +43,9 @@ class DigestServiceTest {
         records.add(record("ended", 61, 2.5));
         listings.add(listing("owned", ListingStatus.PASSED, TestSupport.NOW.plusSeconds(86_400)));
         records.add(record("owned", 18, 1.3));
+        listings.add(listing("trimmed", ListingStatus.WATCHED, null));
+        records.add(record("trimmed", 62, 1.9).replace("\"overall\":\"good\"",
+                "\"overall\":\"good\",\"flags\":[{\"type\":\"trimmed\",\"severity\":\"moderate\"}]"));
         toolkit.saveListings(listings);
         Files.createDirectories(workspace.data("assessments.jsonl").getParent());
         Files.write(workspace.data("assessments.jsonl"), records);
@@ -52,11 +55,11 @@ class DigestServiceTest {
         assertEquals(List.of("test:t1", "test:owned", "test:t5", "test:t3", "test:t0"), email.listingIds());
         assertTrue(email.subject().startsWith("[Moon] Weekly newsletter: top 5, led by #41 Design 41 at 1.40"));
         assertTrue(email.bodyText().contains("2. #18 Design 18 (you own this design)"));
-        assertTrue(email.bodyText().contains("8 assessed listings are open in total"));
+        assertTrue(email.bodyText().contains("8 assessed listings are open in total, not counting 1 left out as trimmed"));
         assertEquals(5, email.attachments().size());
         assertTrue(email.attachments().stream().allMatch(OutboxEmail.Attachment::inline));
         assertTrue(email.bodyHtml().contains("cid:att0") && email.bodyHtml().contains("cid:att4"));
-        assertFalse(email.bodyText().contains("Design 60") || email.bodyText().contains("Design 61"));
+        assertFalse(email.bodyText().contains("Design 60") || email.bodyText().contains("Design 61") || email.bodyText().contains("Design 62"));
     }
 
     private static Listing listing(String id, ListingStatus status, Instant endsAt) {

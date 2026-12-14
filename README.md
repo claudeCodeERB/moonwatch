@@ -25,13 +25,17 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
      but the ratio must reach **2.0** (`decision.owned-alert-ratio`), so a print you own only interrupts you when it
      is an exceptional deal.
    - **Price drop:** a watched listing whose new price lifts it over the bar that applies to it.
+   - **Publisher marks:** the assessor reports whether the publisher's marks in the left margin are `present`,
+     `absent` (trimmed off or never printed) or `hidden` (framed or not photographed). Fair value is multiplied by
+     `decision.publisher-margin-factors` (1.0, 0.5 and 0.7), so a print without visible marks rarely alerts.
 
    Each alert attaches the listing's first photo at full size, shown inline in the email.
 
 Everything else is recorded as WATCHED or PASSED with no email. A weekly newsletter goes out on the first run
 after Saturday 03:00, normally the 3:47am run (`digest` in `config/moonwatch.yaml`): the 5 open listings with the highest value factor
 (condition-adjusted fair midpoint divided by landed cost), each with its photo, price, edition, condition and
-summary. Ended auctions and expired listings are left out, and designs you already own are marked.
+summary. Ended auctions, expired listings and prints whose assessment flags them as trimmed are left out, and
+designs you already own are marked.
 
 ## Sources
 
@@ -86,7 +90,7 @@ java -jar target/moonwatch.jar preflight
 ```
 
 Other commands: `fetch [--force] [--source <code>]`, `ingest [--extracted]`, `prepare`, `decide`, `feedback`,
-`digest [--force]`, `mark-sent --file <n>.json --message-id <id> --thread-id <id>`, `finish [--error <msg>]`,
+`digest [--force]`, `reassess --listing <id>` (queue an open listing to be assessed again on the next run), `mark-sent --file <n>.json --message-id <id> --thread-id <id>`, `finish [--error <msg>]`,
 `check-reference`.
 
 ## Tests

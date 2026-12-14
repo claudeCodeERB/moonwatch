@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PreparerTest {
@@ -76,6 +77,21 @@ class PreparerTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void TC02_watchedAndExpiredListings_requeue_queuesOnlyTheOpenOne() {
+        Workspace workspace = TestSupport.workspace(dir);
+        Toolkit toolkit = TestSupport.toolkit(workspace, TestSupport.NOW, new TestSupport.Images());
+        toolkit.saveListings(List.of(candidate(ORIGINAL, "Chikubushima").withStatus(ListingStatus.WATCHED, "below threshold")
+                .withNeedsAssessment(false), candidate(REPRODUCTION, "Fox").withStatus(ListingStatus.EXPIRED, null)));
+        Preparer preparer = new Preparer(toolkit, Map.of());
+
+        assertTrue(preparer.requeue("ebay:" + ORIGINAL));
+        assertFalse(preparer.requeue("ebay:" + REPRODUCTION));
+        Listing requeued = toolkit.listings().stream().filter(l -> l.externalId().equals(ORIGINAL)).findFirst().orElseThrow();
+        assertEquals(ListingStatus.CANDIDATE, requeued.status());
+        assertTrue(requeued.needsAssessment());
     }
 
     private static Listing candidate(String itemId, String title) {

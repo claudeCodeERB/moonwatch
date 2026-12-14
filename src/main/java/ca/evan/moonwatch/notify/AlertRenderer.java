@@ -60,7 +60,8 @@ public class AlertRenderer {
         lines.add("");
         lines.add("Summary: " + assessment.path("summary").asText());
         lines.add("Edition: " + assessment.path("edition").path("assessment").asText() + " ("
-                + assessment.path("edition").path("confidence").asText() + " confidence)");
+                + assessment.path("edition").path("confidence").asText() + " confidence)"
+                + marginNote(assessment));
         lines.add("Condition: " + assessment.path("condition").path("overall").asText() + ", photos "
                 + assessment.path("condition").path("photo_quality").asText());
         for (JsonNode flag : assessment.path("condition").path("flags")) {
@@ -104,6 +105,15 @@ public class AlertRenderer {
             html.append(line.isEmpty() ? "<br>" : "<div>" + escaped.replace("  ", "&nbsp;&nbsp;") + "</div>");
         }
         return html.append("</div>").toString();
+    }
+
+    static String marginNote(JsonNode assessment) {
+        return switch (assessment.path("edition").path("publisher_margin").asText("")) {
+            case "present" -> ", publisher marks in the left margin";
+            case "absent" -> ", NO publisher marks in the left margin (trimmed or a later edition)";
+            case "hidden" -> ", left margin not visible (framed or not photographed)";
+            default -> "";
+        };
     }
 
     static String designLabel(JsonNode assessment) {
