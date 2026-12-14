@@ -173,7 +173,7 @@ public class Main {
         }
     }
 
-    @Command(name = "digest", description = "Render the weekly digest when due.")
+    @Command(name = "digest", description = "Render the weekly newsletter of the top 5 open prints when due.")
     static class Digest extends Base {
         @Option(names = "--force")
         boolean force;
