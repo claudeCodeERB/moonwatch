@@ -29,7 +29,7 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
    Each alert attaches the listing's first photo at full size, shown inline in the email.
 
 Everything else is recorded as WATCHED or PASSED with no email. A weekly newsletter goes out on the first run
-after Friday 03:00, normally the 3:47am run (`digest` in `config/moonwatch.yaml`): the 5 open listings with the highest value factor
+after Saturday 03:00, normally the 3:47am run (`digest` in `config/moonwatch.yaml`): the 5 open listings with the highest value factor
 (condition-adjusted fair midpoint divided by landed cost), each with its photo, price, edition, condition and
 summary. Ended auctions and expired listings are left out, and designs you already own are marked.
 

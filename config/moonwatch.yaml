@@ -41,7 +41,7 @@ decision:
   condition-factors: { excellent: 1.1, very_good: 1.0, good: 0.9, fair: 0.7, poor: 0.45, unknown: 0.85 }
 digest:
   enabled: true
-  day: FRIDAY
+  day: SATURDAY
   after: "03:00"
 fetch:
   user-agent: "moonwatch/0.1 (personal print-collecting research; one request per 5 s)"
