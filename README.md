@@ -31,7 +31,8 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
 Everything else is recorded as WATCHED or PASSED with no email. A weekly newsletter goes out on the first run
 after Saturday 03:00, normally the 3:47am run (`digest` in `config/moonwatch.yaml`): the 5 open listings with the highest value factor
 (condition-adjusted fair midpoint divided by landed cost), each with its photo, price, edition, condition and
-summary. Ended auctions and expired listings are left out, and designs you already own are marked.
+summary. Ended auctions, expired listings and prints whose assessment flags them as trimmed are left out, and
+designs you already own are marked.
 
 ## Sources
 
@@ -86,7 +87,7 @@ java -jar target/moonwatch.jar preflight
 ```
 
 Other commands: `fetch [--force] [--source <code>]`, `ingest [--extracted]`, `prepare`, `decide`, `feedback`,
-`digest [--force]`, `mark-sent --file <n>.json --message-id <id> --thread-id <id>`, `finish [--error <msg>]`,
+`digest [--force]`, `reassess --listing <id>` (queue an open listing to be assessed again on the next run), `mark-sent --file <n>.json --message-id <id> --thread-id <id>`, `finish [--error <msg>]`,
 `check-reference`.
 
 ## Tests

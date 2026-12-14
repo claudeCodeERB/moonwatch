@@ -57,6 +57,8 @@ public class DigestService {
                 .filter(l -> l.status().isOpen() && ratio(latest.get(l.id())) != null)
                 .filter(l -> l.auctionEndsAt() == null || l.auctionEndsAt().isAfter(now))
                 .toList();
+        long trimmed = open.stream().filter(l -> flagged(latest.get(l.id()), "trimmed")).count();
+        open = open.stream().filter(l -> !flagged(latest.get(l.id()), "trimmed")).toList();
         List<Listing> top = open.stream()
                 .sorted(Comparator.comparing((Listing l) -> ratio(latest.get(l.id()))).reversed().thenComparing(Listing::id))
                 .limit(TOP).toList();
@@ -103,7 +105,9 @@ public class DigestService {
             lines.forEach(line -> html.append("<div>").append(AlertRenderer.escape(line)).append("</div>"));
             html.append("<p><a href=\"").append(AlertRenderer.escape(listing.url())).append("\">View the listing</a></p>");
         }
-        String footer = open.size() + " assessed listings are open in total. Rankings use each listing's latest assessment.";
+        String footer = open.size() + " assessed listings are open in total"
+                + (trimmed == 0 ? "" : ", not counting " + trimmed + " left out as trimmed")
+                + ". Rankings use each listing's latest assessment.";
         text.add("");
         text.add(footer);
         html.append("<hr><p style=\"color:#666\">").append(AlertRenderer.escape(footer)).append("</p></div>");
@@ -118,6 +122,15 @@ public class DigestService {
     private String sourceName(String code) {
         return toolkit.workspace().sources().stream().filter(s -> s.code().equals(code)).map(SourceConfig::name)
                 .findFirst().orElse(code);
+    }
+
+    private static boolean flagged(JsonNode record, String type) {
+        for (JsonNode flag : record.path("condition").path("flags")) {
+            if (flag.path("type").asText().equals(type)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean ownsAny(JsonNode record, Set<Integer> owned) {

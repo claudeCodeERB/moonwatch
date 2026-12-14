@@ -27,6 +27,10 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
    the seller's claim, so weigh it against the photos, and an "Original" specific alone proves nothing.
 5. Record condition flags with the evidence you see. Condition findings are triage for questions to the seller,
    never authentication.
+   Look hard for trimming and flag it as `trimmed`, never as `other`: margins narrower than usual or uneven, the
+   publisher's date cartouche or the title cartouche cut into, the border line missing on a side, a blank paper
+   band or strip that looks added, or a sheet smaller than a full oban (about 37 x 25 cm). Backing counts as `backed`.
+   If trimming is likely but not certain, still flag it with `low` confidence and ask the seller.
 6. Value from the comps in `context.md` first. Give `fair_hammer_low_cad` and `fair_hammer_high_cad` for this design
    and edition in very good condition: the toolkit adjusts for the condition you report, so do not discount for
    condition again. Dealer "sold" rows are retail prices; a fair auction hammer is usually well below them. List the
