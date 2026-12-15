@@ -81,8 +81,10 @@ WordPress dealer with `adapter: rss`.
   sold price. Asking rows (venue `(dealer, asking)`) are what a dealer listed an untrimmed original copy at, taken
   from moonwatch's own listings and assessments, so they are an upper bound rather than a sale. A listing is never
   shown its own price as a comp. 74 designs now have comps. Add auction results as you have them.
-- `reference/images/NN.jpg`: one public-domain scan per design from Wikimedia Commons, with the file page and
-  licence of each in `reference/images/SOURCES.csv`. `prepare` copies the scans of the matched designs into each
+- `reference/images/NN.jpg`: public-domain scans from Wikimedia Commons, one per design, listed with file page,
+  download URL and licence in `reference/images/SOURCES.csv`. Only 6 are present so far because Wikimedia
+  rate-limits the cloud environment. Fetch the rest from your own computer with
+  `python scripts/fetch_reference_images.py` (needs Pillow; run it again if some come back HTTP 429), then commit. `prepare` copies the scans of the matched designs into each
   candidate folder as `reference-NN.jpg`, and the assessor uses them to confirm the design and judge colour loss.
 - `reference/owned.csv`: your collection, one row per print by Stevenson number. It sets which listings need the higher owned-design bar.
 - `reference/edition-notes.md`, `reference/buying-rules.md`: templates for you to fill in.
