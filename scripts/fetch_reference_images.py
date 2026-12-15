@@ -3,6 +3,7 @@ import io
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -16,7 +17,7 @@ for row in csv.DictReader(open(images / "SOURCES.csv", encoding="utf-8")):
     target = images / f"{int(row['stevenson_no']):02d}.jpg"
     if target.exists():
         continue
-    request = urllib.request.Request(row["file_url"], headers={"User-Agent": agent})
+    request = urllib.request.Request(urllib.parse.quote(row["file_url"], safe=":/%"), headers={"User-Agent": agent})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             data = response.read()
@@ -29,5 +30,5 @@ for row in csv.DictReader(open(images / "SOURCES.csv", encoding="utf-8")):
     image.thumbnail((1000, 1000))
     image.save(target, quality=85, optimize=True)
     print(f"{target.name}: saved")
-    time.sleep(2)
+    time.sleep(5)
 print(f"{missing} still missing" if missing else "all reference images present")
