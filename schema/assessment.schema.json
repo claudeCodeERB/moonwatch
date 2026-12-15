@@ -4,7 +4,7 @@
   "title": "moonwatch print assessment",
   "type": "object",
   "additionalProperties": false,
-  "required": ["designs", "edition", "condition", "valuation", "verdict", "confidence", "summary", "questions_for_seller", "translated_text"],
+  "required": ["designs", "edition", "impression", "condition", "valuation", "verdict", "confidence", "summary", "questions_for_seller", "translated_text"],
   "properties": {
     "designs": {
       "type": "array",
@@ -26,6 +26,16 @@
       "properties": {
         "assessment": { "enum": ["original_meiji", "later_meiji_printing", "taisho_showa_reprint", "modern_reproduction", "unknown"] },
         "publisher_margin": { "enum": ["present", "absent", "hidden"] },
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "confidence": { "enum": ["high", "medium", "low"] }
+      }
+    },
+    "impression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quality", "evidence", "confidence"],
+      "properties": {
+        "quality": { "enum": ["exceptional", "strong", "average", "weak", "unknown"] },
         "evidence": { "type": "array", "items": { "type": "string" } },
         "confidence": { "enum": ["high", "medium", "low"] }
       }

@@ -32,7 +32,7 @@ analysis:
   max-per-run: 10
   max-per-day: 30
   max-images: 6
-  prompt-version: 2
+  prompt-version: 3
   image-long-edge: 1500
   prescreen-min-comps: 3
 decision:
@@ -40,6 +40,7 @@ decision:
   owned-alert-ratio: 2.0
   condition-factors: { excellent: 1.1, very_good: 1.0, good: 0.9, fair: 0.7, poor: 0.45, unknown: 0.85 }
   publisher-margin-factors: { present: 1.0, hidden: 0.7, absent: 0.5 }
+  impression-factors: { exceptional: 1.2, strong: 1.0, average: 0.8, weak: 0.55, unknown: 0.85 }
 digest:
   enabled: true
   day: SATURDAY
