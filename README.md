@@ -28,10 +28,12 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
    - **Publisher marks:** the assessor reports whether the publisher's marks in the left margin are `present`,
      `absent` (trimmed off or never printed) or `hidden` (framed or not photographed). Fair value is multiplied by
      `decision.publisher-margin-factors` (1.0, 0.5 and 0.7), so a print without visible marks rarely alerts.
-   - **Impression:** the assessor rates the impression `strong`, `average`, `weak` or `unknown` from colour
-     freshness, keyblock sharpness, bokashi and fading, comparing with a reference scan of the design. Fair value is
-     multiplied by `decision.impression-factors` (1.0, 0.8, 0.55 and 0.85), so a faded or late impression has to be
-     much cheaper to alert. Assessments made before this field existed count as `strong`.
+   - **Impression:** the assessor rates the impression `exceptional`, `strong`, `average`, `weak` or `unknown` from
+     colour freshness, keyblock sharpness, bokashi and fading, comparing with a reference scan of the design. Fair
+     value is multiplied by `decision.impression-factors` (1.2, 1.0, 0.8, 0.55 and 0.85), so a faded or late
+     impression has to be much cheaper to alert. `exceptional` needs at least two of: very fine line detail, visible
+     woodgrain, completely unfaded colours and full margins past the publisher's marks, and it only counts at high
+     confidence; otherwise it is treated as `strong`. Assessments made before this field existed count as `strong`.
 
    Each alert attaches the listing's first photo at full size, shown inline in the email.
 
@@ -82,9 +84,10 @@ WordPress dealer with `adapter: rss`.
   from moonwatch's own listings and assessments, so they are an upper bound rather than a sale. A listing is never
   shown its own price as a comp. 74 designs now have comps. Add auction results as you have them.
 - `reference/images/NN.jpg`: public-domain scans from Wikimedia Commons, one per design, listed with file page,
-  download URL and licence in `reference/images/SOURCES.csv`. Only 6 are present so far because Wikimedia
-  rate-limits the cloud environment. Fetch the rest from your own computer with
-  `python scripts/fetch_reference_images.py` (needs Pillow; run it again if some come back HTTP 429), then commit. `prepare` copies the scans of the matched designs into each
+  download URL and licence in `reference/images/SOURCES.csv`. All 100 are present.
+  Wikimedia rate-limits the cloud environment, so they were fetched from another machine with
+  `python scripts/fetch_reference_images.py` (needs Pillow; it only downloads missing files). `prepare` copies the
+  scans of the matched designs into each
   candidate folder as `reference-NN.jpg`, and the assessor uses them to confirm the design and judge colour loss.
 - `reference/owned.csv`: your collection, one row per print by Stevenson number. It sets which listings need the higher owned-design bar.
 - `reference/edition-notes.md`, `reference/buying-rules.md`: templates for you to fill in.

@@ -119,4 +119,15 @@ public class DecisionRulesTest {
         assertEquals(new BigDecimal("550.00"), rules.adjustedFairMid(weak));
         assertEquals(new BigDecimal("1000.00"), rules.adjustedFairMid(recordedBeforeTheField));
     }
+
+    @Test
+    void TC09_exceptionalImpressionAtHighOrMediumConfidence_adjustedFairMid_liftsOnlyWhenHighConfidence() {
+        ObjectNode high = assessment("watch", "original_meiji", 1000, 1000);
+        ((ObjectNode) high.path("impression")).put("quality", "exceptional");
+        ObjectNode medium = high.deepCopy();
+        ((ObjectNode) medium.path("impression")).put("confidence", "medium");
+
+        assertEquals(new BigDecimal("1200.00"), rules.adjustedFairMid(high));
+        assertEquals(new BigDecimal("1000.00"), rules.adjustedFairMid(medium));
+    }
 }

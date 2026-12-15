@@ -39,6 +39,12 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
    and description often mention trimming, backing, stains or a later printing that the photos do not show. It is
    the seller's claim, so weigh it against the photos, and an "Original" specific alone proves nothing.
 5. Judge the impression, separately from condition and edition, and set `impression`:
+   - `exceptional`: a standout early impression, better than the reference scan, showing at least two of these
+     clearly: very fine keyblock detail (single hairs, fine textile and pattern lines, crisp outlines with no
+     breaks), woodgrain (mokume) visible in the flat colour areas, colours with no fading at all, including fugitive
+     reds, purples and blues, and full margins that extend well past the publisher's marks. Name each sign you see in
+     `evidence`. Use it only with `high` confidence from large, sharp, unfiltered photos: the toolkit treats an
+     `exceptional` rating below high confidence as `strong`.
    - `strong`: colours as saturated as the reference scan, crisp keyblock lines with fine hair and textile detail,
      clean bokashi gradations, embossing (karazuri) or burnishing visible where the design has it.
    - `average`: a decent early impression with some loss: slightly soft lines, paler or flatter colours, weaker

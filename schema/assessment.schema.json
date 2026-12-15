@@ -35,7 +35,7 @@
       "additionalProperties": false,
       "required": ["quality", "evidence", "confidence"],
       "properties": {
-        "quality": { "enum": ["strong", "average", "weak", "unknown"] },
+        "quality": { "enum": ["exceptional", "strong", "average", "weak", "unknown"] },
         "evidence": { "type": "array", "items": { "type": "string" } },
         "confidence": { "enum": ["high", "medium", "low"] }
       }
