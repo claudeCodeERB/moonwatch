@@ -62,6 +62,7 @@ public class AlertRenderer {
         lines.add("Edition: " + assessment.path("edition").path("assessment").asText() + " ("
                 + assessment.path("edition").path("confidence").asText() + " confidence)"
                 + marginNote(assessment));
+        lines.add("Impression: " + impressionNote(assessment));
         lines.add("Condition: " + assessment.path("condition").path("overall").asText() + ", photos "
                 + assessment.path("condition").path("photo_quality").asText());
         for (JsonNode flag : assessment.path("condition").path("flags")) {
@@ -114,6 +115,18 @@ public class AlertRenderer {
             case "hidden" -> ", left margin not visible (framed or not photographed)";
             default -> "";
         };
+    }
+
+    static String impressionNote(JsonNode assessment) {
+        JsonNode impression = assessment.path("impression");
+        if (impression.isMissingNode()) {
+            return "not assessed";
+        }
+        StringBuilder note = new StringBuilder(impression.path("quality").asText() + " (" + impression.path("confidence").asText() + " confidence)");
+        if (!impression.path("evidence").isEmpty()) {
+            note.append(": ").append(impression.path("evidence").get(0).asText());
+        }
+        return note.toString();
     }
 
     static String designLabel(JsonNode assessment) {

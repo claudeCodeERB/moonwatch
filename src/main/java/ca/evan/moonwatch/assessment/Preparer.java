@@ -28,6 +28,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
@@ -130,7 +132,7 @@ public class Preparer {
                 continue;
             }
             LandedCost cost = landedCost(toolkit, listing, sourceFor(listing.source()));
-            BigDecimal ceiling = topCompsCad(listing.matchedDesigns());
+            BigDecimal ceiling = topCompsCad(listing);
             if (cost != null && ceiling != null && cost.totalCad().compareTo(ceiling) > 0) {
                 listings.set(i, listing.withStatus(ListingStatus.PASSED, "prescreen: landed CA$" + cost.totalCad().toPlainString()
                         + " is above the highest comp CA$" + ceiling.toPlainString()).withNeedsAssessment(false));
@@ -143,11 +145,11 @@ public class Preparer {
         return count;
     }
 
-    private BigDecimal topCompsCad(List<Integer> designs) {
+    private BigDecimal topCompsCad(Listing listing) {
         BigDecimal total = BigDecimal.ZERO;
-        for (int design : designs) {
+        for (int design : listing.matchedDesigns()) {
             List<BigDecimal> prices = new ArrayList<>();
-            for (Comp comp : toolkit.reference().compsFor(design)) {
+            for (Comp comp : compsFor(toolkit.reference(), design, listing)) {
                 try {
                     prices.add(toolkit.fx().toCad(comp.price(), comp.currency()));
                 } catch (IllegalArgumentException ignored) {
@@ -197,10 +199,24 @@ public class Preparer {
             json.put("landed_cost", cost);
             Json.MAPPER.writerWithDefaultPrettyPrinter().writeValue(dir.resolve("listing.json").toFile(), json);
             List<String> images = downloadImages(listing, dir.resolve("images"));
-            Files.writeString(dir.resolve("context.md"), context(listing, source, cost, images, details));
+            List<String> references = copyReferenceImages(listing, dir);
+            Files.writeString(dir.resolve("context.md"), context(listing, source, cost, images, references, details));
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot prepare " + listing.id(), e);
         }
+    }
+
+    private List<String> copyReferenceImages(Listing listing, Path dir) throws IOException {
+        List<String> copied = new ArrayList<>();
+        for (int design : listing.matchedDesigns()) {
+            Path image = toolkit.workspace().reference("images").resolve("%02d.jpg".formatted(design));
+            if (Files.isRegularFile(image)) {
+                String name = "reference-%02d.jpg".formatted(design);
+                Files.copy(image, dir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                copied.add(name);
+            }
+        }
+        return copied;
     }
 
     public static LandedCost landedCost(Toolkit toolkit, Listing listing, SourceConfig source) {
@@ -260,7 +276,8 @@ public class Preparer {
         return ImageIO.write(out, "jpg", target.toFile());
     }
 
-    private String context(Listing listing, SourceConfig source, LandedCost cost, List<String> images, ItemDetails details) {
+    private String context(Listing listing, SourceConfig source, LandedCost cost, List<String> images, List<String> references,
+                           ItemDetails details) {
         ReferenceData reference = toolkit.reference();
         StringBuilder md = new StringBuilder();
         md.append("# Candidate ").append(listing.id()).append("\n\n");
@@ -273,6 +290,8 @@ public class Preparer {
             md.append(", ends ").append(listing.auctionEndsAt());
         }
         md.append("\n- Images saved: ").append(String.join(", ", images)).append("\n");
+        md.append("- Reference scans of the matched designs: ").append(references.isEmpty() ? "none" : String.join(", ", references))
+                .append("\n");
         md.append("- Prompt version: ").append(config.analysis().promptVersion()).append("\n\n");
         md.append("## Landed cost in CAD\n\n").append(cost == null ? "Unknown: no price yet." : cost.describe() + " (" + cost.note() + ")").append("\n\n");
         if (details != null) {
@@ -295,7 +314,7 @@ public class Preparer {
         }
         md.append("\n## Comparable sales\n\n");
         List<Comp> comps = listing.matchedDesigns().isEmpty() ? topTierComps(reference)
-                : listing.matchedDesigns().stream().flatMap(n -> reference.compsFor(n).stream()).toList();
+                : listing.matchedDesigns().stream().flatMap(n -> compsFor(reference, n, listing).stream()).toList();
         if (comps.isEmpty()) {
             md.append("No comps recorded for these designs. Widen the fair range and lower confidence.\n");
         } else {
@@ -305,7 +324,8 @@ public class Preparer {
                         comp.saleDate(), comp.venue(), comp.price().toPlainString(), comp.currency(),
                         cadOrBlank(comp), comp.edition(), comp.conditionSummary(), comp.url()));
             }
-            md.append("\nDealer \"sold\" rows are retail asking prices, usually above auction hammer prices.\n");
+            md.append("\nDealer \"sold\" rows are retail asking prices, usually above auction hammer prices. Dealer \"asking\" and \"delisted\" rows are"
+                    + " prices other dealers listed copies at, without a confirmed sale: treat them as an upper bound, not a midpoint.\n");
         }
         List<Feedback> feedback = new JsonlStore<>(toolkit.workspace().data("feedback.jsonl"), Feedback.class).readAll();
         if (!feedback.isEmpty()) {
@@ -322,6 +342,10 @@ public class Preparer {
                 design.titleRomaji(), design.titleJa(), design.premiumTier(),
                 reference.owned().contains(design.number()) ? "ALREADY OWNED" : "not owned",
                 design.aliases().isEmpty() ? "" : "; dealer titles: " + String.join(" / ", design.aliases()));
+    }
+
+    private static List<Comp> compsFor(ReferenceData reference, int design, Listing listing) {
+        return reference.compsFor(design).stream().filter(c -> !Objects.equals(c.url(), listing.url())).toList();
     }
 
     private List<Comp> topTierComps(ReferenceData reference) {

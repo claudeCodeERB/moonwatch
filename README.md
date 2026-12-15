@@ -28,6 +28,10 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
    - **Publisher marks:** the assessor reports whether the publisher's marks in the left margin are `present`,
      `absent` (trimmed off or never printed) or `hidden` (framed or not photographed). Fair value is multiplied by
      `decision.publisher-margin-factors` (1.0, 0.5 and 0.7), so a print without visible marks rarely alerts.
+   - **Impression:** the assessor rates the impression `strong`, `average`, `weak` or `unknown` from colour
+     freshness, keyblock sharpness, bokashi and fading, comparing with a reference scan of the design. Fair value is
+     multiplied by `decision.impression-factors` (1.0, 0.8, 0.55 and 0.85), so a faded or late impression has to be
+     much cheaper to alert. Assessments made before this field existed count as `strong`.
 
    Each alert attaches the listing's first photo at full size, shown inline in the email.
 
@@ -73,7 +77,13 @@ WordPress dealer with `adapter: rss`.
   Quarters #24, Huai River #48, Cloth-beating #84). The other 29 are inferred by order (`number_source: inferred`)
   and should be checked. `premium_tier` is blank (treated as 2) until you fill it in.
 - `reference/comps.csv`: seeded with 173 sold prices from Egenolf and Ronin (dealer retail, so above auction hammer
-  prices) covering 64 designs. Add auction results as you have them.
+  prices) covering 64 designs, plus a Mie Gallery sold price and 15 dealer asking prices for designs that had no
+  sold price. Asking rows (venue `(dealer, asking)`) are what a dealer listed an untrimmed original copy at, taken
+  from moonwatch's own listings and assessments, so they are an upper bound rather than a sale. A listing is never
+  shown its own price as a comp. 74 designs now have comps. Add auction results as you have them.
+- `reference/images/NN.jpg`: one public-domain scan per design from Wikimedia Commons, with the file page and
+  licence of each in `reference/images/SOURCES.csv`. `prepare` copies the scans of the matched designs into each
+  candidate folder as `reference-NN.jpg`, and the assessor uses them to confirm the design and judge colour loss.
 - `reference/owned.csv`: your collection, one row per print by Stevenson number. It sets which listings need the higher owned-design bar.
 - `reference/edition-notes.md`, `reference/buying-rules.md`: templates for you to fill in.
 

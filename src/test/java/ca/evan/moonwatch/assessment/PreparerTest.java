@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,7 +40,7 @@ class PreparerTest {
     Path dir;
 
     @Test
-    void TC01_ebayCandidates_prepare_skipsDeclaredReproductionAndWritesSellerDetails() throws IOException {
+    void TC01_ebayCandidates_prepare_skipsDeclaredReproductionAndWritesSellerDetailsAndReferenceScan() throws IOException {
         List<String> contexts = new ArrayList<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/identity/v1/oauth2/token", exchange -> respond(exchange, "{\"access_token\":\"t\"}"));
@@ -51,6 +52,8 @@ class PreparerTest {
         server.start();
         try {
             Workspace workspace = TestSupport.workspace(dir);
+            Files.createDirectories(workspace.reference("images"));
+            Files.write(workspace.reference("images").resolve("28.jpg"), new byte[]{1, 2, 3});
             Path sources = workspace.config("sources.yaml");
             Files.writeString(sources, Files.readString(sources).replace("ship-to-country: \"CA\"",
                     "ship-to-country: \"CA\", base-url: \"http://127.0.0.1:" + server.getAddress().getPort() + "\""));
@@ -58,7 +61,7 @@ class PreparerTest {
                     System::currentTimeMillis);
             Toolkit toolkit = new Toolkit(workspace, Clock.fixed(TestSupport.NOW, ZoneOffset.UTC), http,
                     new TestSupport.Images()::bytes, () -> FxRates.parseValet(TestSupport.fixture("boc/observations.json")));
-            toolkit.saveListings(List.of(candidate(ORIGINAL, "Yoshitoshi Chikubushima Moon"),
+            toolkit.saveListings(List.of(candidate(ORIGINAL, "Yoshitoshi Chikubushima Moon", List.of(28)),
                     candidate(REPRODUCTION, "Yoshitoshi Fox Musashi Moon")));
 
             List<String> prepared = new Preparer(toolkit, Map.of("EBAY_CLIENT_ID", "id", "EBAY_CLIENT_SECRET", "secret")).prepare();
@@ -73,6 +76,8 @@ class PreparerTest {
             String context = Files.readString(folder.resolve("context.md"));
             assertTrue(context.contains("Seller's listing details") && context.contains("backing applied"));
             assertTrue(context.contains("seller's shipping quote"));
+            assertTrue(context.contains("Reference scans of the matched designs: reference-28.jpg"));
+            assertArrayEquals(new byte[]{1, 2, 3}, Files.readAllBytes(folder.resolve("reference-28.jpg")));
             assertTrue(contexts.stream().allMatch(c -> c.contains("country%3DCA")));
         } finally {
             server.stop(0);
@@ -95,9 +100,13 @@ class PreparerTest {
     }
 
     private static Listing candidate(String itemId, String title) {
+        return candidate(itemId, title, List.of());
+    }
+
+    private static Listing candidate(String itemId, String title, List<Integer> designs) {
         return new Listing("ebay:" + itemId, "ebay", itemId, "https://www.ebay.com/itm/" + itemId.split("\\|")[1], title, "",
                 new BigDecimal("300"), "USD", null, ListingType.FIXED_PRICE, null, null, null, TestSupport.NOW, TestSupport.NOW,
-                ListingStatus.CANDIDATE, null, List.of(), null, null, List.of(), true, null);
+                ListingStatus.CANDIDATE, null, designs, null, null, List.of(), true, null);
     }
 
     private static void respond(HttpExchange exchange, String body) throws IOException {

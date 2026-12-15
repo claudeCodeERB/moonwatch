@@ -88,7 +88,8 @@ public class DigestService {
             lines.add(sourceName(listing.source()) + " · asking " + listing.price().toPlainString() + " " + listing.currency()
                     + (listing.auctionEndsAt() == null ? "" : " · auction ends " + DAY.format(listing.auctionEndsAt().atZone(zone))));
             lines.add("Edition: " + record.path("edition").path("assessment").asText().replace('_', ' ')
-                    + AlertRenderer.marginNote(record) + " · condition: " + record.path("condition").path("overall").asText().replace('_', ' '));
+                    + AlertRenderer.marginNote(record) + " · impression: " + record.path("impression").path("quality").asText("not assessed")
+                    + " · condition: " + record.path("condition").path("overall").asText().replace('_', ' '));
             lines.add(record.path("summary").asText());
             text.add("");
             text.add(heading);

@@ -47,7 +47,7 @@ public final class TestSupport {
             for (String folder : new String[]{"config", "reference", "schema"}) {
                 Path source = Path.of(folder);
                 try (Stream<Path> files = Files.walk(source)) {
-                    for (Path file : files.filter(Files::isRegularFile).toList()) {
+                    for (Path file : files.filter(Files::isRegularFile).filter(f -> !f.startsWith(Path.of("reference", "images"))).toList()) {
                         Path target = dir.resolve(folder).resolve(source.relativize(file).toString());
                         Files.createDirectories(target.getParent());
                         Files.copy(file, target);

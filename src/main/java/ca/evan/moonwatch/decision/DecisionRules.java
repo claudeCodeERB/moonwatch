@@ -52,7 +52,9 @@ public class DecisionRules {
         BigDecimal factor = config.conditionFactors().getOrDefault(overall, BigDecimal.ONE);
         String margin = assessment.path("edition").path("publisher_margin").asText("present");
         BigDecimal marginFactor = config.publisherMarginFactors().getOrDefault(margin, BigDecimal.ONE);
-        return mid.multiply(factor).multiply(marginFactor).setScale(2, RoundingMode.HALF_UP);
+        String impression = assessment.path("impression").path("quality").asText("strong");
+        BigDecimal impressionFactor = config.impressionFactors().getOrDefault(impression, BigDecimal.ONE);
+        return mid.multiply(factor).multiply(marginFactor).multiply(impressionFactor).setScale(2, RoundingMode.HALF_UP);
     }
 
     private static boolean ownsEveryDesign(JsonNode assessment, Set<Integer> owned) {
