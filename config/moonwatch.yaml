@@ -29,8 +29,8 @@ cost:
   duty-pct: 0
   shipping-cad: { CA: 30, US: 60, JP: 90, GB: 80, AT: 90, default: 90 }
 analysis:
-  max-per-run: 10
-  max-per-day: 30
+  max-per-run: 40
+  max-per-day: 120
   max-images: 6
   prompt-version: 3
   image-long-edge: 1500
