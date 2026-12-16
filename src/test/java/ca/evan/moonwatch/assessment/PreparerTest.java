@@ -77,6 +77,7 @@ class PreparerTest {
             assertTrue(context.contains("Seller's listing details") && context.contains("backing applied"));
             assertTrue(context.contains("seller's shipping quote"));
             assertTrue(context.contains("Reference scans of the matched designs: reference-28.jpg"));
+            assertTrue(context.contains("## Comp averages in CAD") && context.contains("Series baseline"));
             assertArrayEquals(new byte[]{1, 2, 3}, Files.readAllBytes(folder.resolve("reference-28.jpg")));
             assertTrue(contexts.stream().allMatch(c -> c.contains("country%3DCA")));
         } finally {

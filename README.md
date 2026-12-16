@@ -28,6 +28,9 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
    - **Publisher marks:** the assessor reports whether the publisher's marks in the left margin are `present`,
      `absent` (trimmed off or never printed) or `hidden` (framed or not photographed). Fair value is multiplied by
      `decision.publisher-margin-factors` (1.0, 0.5 and 0.7), so a print without visible marks rarely alerts.
+   - **Trimmed:** each `trimmed` condition flag multiplies fair value by `decision.trimmed-factors` (0.6 at high or
+     medium confidence, 0.8 at low), on top of the condition and publisher-margin factors. A trimmed print with no
+     publisher marks ends up at 0.6 x 0.5 = 0.3 of its fair value, so it practically never alerts.
    - **Impression:** the assessor rates the impression `exceptional`, `strong`, `average`, `weak` or `unknown` from
      colour freshness, keyblock sharpness, bokashi and fading, comparing with a reference scan of the design. Fair
      value is multiplied by `decision.impression-factors` (1.2, 1.0, 0.8, 0.55 and 0.85), so a faded or late
@@ -82,7 +85,10 @@ WordPress dealer with `adapter: rss`.
   prices) covering 64 designs, plus a Mie Gallery sold price and 15 dealer asking prices for designs that had no
   sold price. Asking rows (venue `(dealer, asking)`) are what a dealer listed an untrimmed original copy at, taken
   from moonwatch's own listings and assessments, so they are an upper bound rather than a sale. A listing is never
-  shown its own price as a comp. 74 designs now have comps. Add auction results as you have them.
+  shown its own price as a comp. 74 designs now have comps. `prepare` writes each matched design's comp count,
+  median, mean and range in CAD into the candidate's context, plus an anchor that blends the design's median with
+  the series baseline (the median of every design's median) as if the baseline were two more comps, so a design
+  resting on one or two dealer sales is not valued from a single outstanding copy. Add auction results as you have them.
 - `reference/images/NN.jpg`: public-domain scans from Wikimedia Commons, one per design, listed with file page,
   download URL and licence in `reference/images/SOURCES.csv`. All 100 are present.
   Wikimedia rate-limits the cloud environment, so they were fetched from another machine with
