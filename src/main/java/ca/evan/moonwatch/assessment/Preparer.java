@@ -327,6 +327,21 @@ public class Preparer {
             md.append("\nDealer \"sold\" rows are retail asking prices, usually above auction hammer prices. Dealer \"asking\" and \"delisted\" rows are"
                     + " prices other dealers listed copies at, without a confirmed sale: treat them as an upper bound, not a midpoint.\n");
         }
+        if (!listing.matchedDesigns().isEmpty()) {
+            BigDecimal seriesMedian = seriesMedianCad(reference);
+            md.append("\n## Comp averages in CAD\n\n");
+            md.append("Series baseline: the median of every design's median comp is CA$")
+                    .append(seriesMedian == null ? "unknown" : seriesMedian.toPlainString()).append(".\n\n");
+            md.append("| design | comps | median | mean | low | high | anchor |\n|---|---|---|---|---|---|---|\n");
+            for (int number : listing.matchedDesigns()) {
+                CompSummary summary = CompSummary.of(cadPrices(compsFor(reference, number, listing)), seriesMedian);
+                md.append("| %d | %d | %s | %s | %s | %s | %s |\n".formatted(number, summary.count(), plain(summary.median()),
+                        plain(summary.mean()), plain(summary.min()), plain(summary.max()), plain(summary.anchor())));
+            }
+            md.append("\nThe anchor blends the design's median comp with the series baseline, weighted as if the baseline were ")
+                    .append(CompSummary.SERIES_WEIGHT).append(" more comps, so a design with one or two comps is pulled toward the series"
+                            + " instead of resting on a single sale. It is a retail level for a very good copy.\n");
+        }
         List<Feedback> feedback = new JsonlStore<>(toolkit.workspace().data("feedback.jsonl"), Feedback.class).readAll();
         if (!feedback.isEmpty()) {
             md.append("\n## Owner feedback on earlier alerts (calibration)\n\n");
@@ -351,6 +366,33 @@ public class Preparer {
     private List<Comp> topTierComps(ReferenceData reference) {
         return reference.designs().stream().filter(d -> d.premiumTier() == 1)
                 .flatMap(d -> reference.compsFor(d.number()).stream()).limit(30).toList();
+    }
+
+    private BigDecimal seriesMedianCad(ReferenceData reference) {
+        List<BigDecimal> medians = new ArrayList<>();
+        for (var design : reference.designs()) {
+            BigDecimal median = CompSummary.median(cadPrices(reference.compsFor(design.number())));
+            if (median != null) {
+                medians.add(median);
+            }
+        }
+        return CompSummary.median(medians);
+    }
+
+    private List<BigDecimal> cadPrices(List<Comp> comps) {
+        List<BigDecimal> prices = new ArrayList<>();
+        for (Comp comp : comps) {
+            try {
+                prices.add(toolkit.fx().toCad(comp.price(), comp.currency()));
+            } catch (RuntimeException ignored) {
+                continue;
+            }
+        }
+        return prices;
+    }
+
+    private static String plain(BigDecimal value) {
+        return value == null ? "" : value.toPlainString();
     }
 
     private String cadOrBlank(Comp comp) {

@@ -43,11 +43,12 @@ public record AppConfig(
 
     public record Decision(BigDecimal alertRatio, BigDecimal ownedAlertRatio,
                            Map<String, BigDecimal> conditionFactors, Map<String, BigDecimal> publisherMarginFactors,
-                           Map<String, BigDecimal> impressionFactors) {
+                           Map<String, BigDecimal> impressionFactors, Map<String, BigDecimal> trimmedFactors) {
 
         public Decision {
             publisherMarginFactors = publisherMarginFactors == null ? Map.of() : Map.copyOf(publisherMarginFactors);
             impressionFactors = impressionFactors == null ? Map.of() : Map.copyOf(impressionFactors);
+            trimmedFactors = trimmedFactors == null ? Map.of() : Map.copyOf(trimmedFactors);
         }
     }
 

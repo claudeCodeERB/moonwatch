@@ -57,7 +57,19 @@ public class DecisionRules {
             impression = "strong";
         }
         BigDecimal impressionFactor = config.impressionFactors().getOrDefault(impression, BigDecimal.ONE);
-        return mid.multiply(factor).multiply(marginFactor).multiply(impressionFactor).setScale(2, RoundingMode.HALF_UP);
+        return mid.multiply(factor).multiply(marginFactor).multiply(impressionFactor).multiply(trimmedFactor(assessment))
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal trimmedFactor(JsonNode assessment) {
+        BigDecimal lowest = BigDecimal.ONE;
+        for (JsonNode flag : assessment.path("condition").path("flags")) {
+            if (flag.path("type").asText().equals("trimmed")) {
+                BigDecimal factor = config.trimmedFactors().getOrDefault(flag.path("confidence").asText(), BigDecimal.ONE);
+                lowest = lowest.min(factor);
+            }
+        }
+        return lowest;
     }
 
     private static boolean ownsEveryDesign(JsonNode assessment, Set<Integer> owned) {

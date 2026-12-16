@@ -62,8 +62,11 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
    Look hard for trimming and flag it as `trimmed`, never as `other`: margins narrower than usual or uneven, the
    publisher's date cartouche or the title cartouche cut into, the border line missing on a side, a blank paper
    band or strip that looks added, or a sheet smaller than a full oban (about 37 x 25 cm). Backing counts as `backed`.
-   If trimming is likely but not certain, still flag it with `low` confidence and ask the seller.
-7. Value from the comps in `context.md` first. Give `fair_hammer_low_cad` and `fair_hammer_high_cad` for this design
+   If trimming is likely but not certain, still flag it with `low` confidence and ask the seller. The toolkit
+   applies `trimmed-factors` for each trimmed flag, so do not discount the fair value yourself for trimming.
+7. Value from the comp averages in `context.md` first: start from the design's `anchor`, which blends its median
+   comp with the series baseline, never from the single highest comp. One dealer sale of an outstanding copy says
+   little about an ordinary one, so when the comps are few or far apart, stay near the anchor and widen the range. Give `fair_hammer_low_cad` and `fair_hammer_high_cad` for this design
    and edition in very good condition: the toolkit adjusts for the condition you report, so do not discount for
    condition, impression or the publisher margin again. Dealer "sold" rows are retail prices; a fair auction hammer
    is usually well below them. Dealer "asking" and "delisted" rows are prices other copies were offered at with no

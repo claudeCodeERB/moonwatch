@@ -130,4 +130,18 @@ public class DecisionRulesTest {
         assertEquals(new BigDecimal("1200.00"), rules.adjustedFairMid(high));
         assertEquals(new BigDecimal("1000.00"), rules.adjustedFairMid(medium));
     }
+
+    @Test
+    void TC10_trimmedFlagAtMediumOrLowConfidence_adjustedFairMid_docksByTrimmedFactor() throws Exception {
+        ObjectNode medium = assessment("watch", "original_meiji", 1000, 1000);
+        ((ObjectNode) medium.path("condition")).set("flags", Json.MAPPER.readTree("""
+                [{"type":"trimmed","severity":"minor","evidence":"left margin cut","confidence":"low"},
+                 {"type":"trimmed","severity":"moderate","evidence":"cartouche cut","confidence":"medium"}]"""));
+        ObjectNode low = assessment("watch", "original_meiji", 1000, 1000);
+        ((ObjectNode) low.path("condition")).set("flags", Json.MAPPER.readTree("""
+                [{"type":"trimmed","severity":"minor","evidence":"margins look narrow","confidence":"low"}]"""));
+
+        assertEquals(new BigDecimal("600.00"), rules.adjustedFairMid(medium));
+        assertEquals(new BigDecimal("800.00"), rules.adjustedFairMid(low));
+    }
 }
