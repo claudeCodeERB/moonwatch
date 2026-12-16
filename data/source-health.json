@@ -7,39 +7,39 @@
   },
   "ebay" : {
     "consecutive_failures" : 0,
-    "last_count" : 77,
-    "last_fetch_at" : "2026-12-16T01:47:43.295888773Z",
-    "last_ok_at" : "2026-12-16T01:47:43.295888773Z"
+    "last_count" : 78,
+    "last_fetch_at" : "2026-12-16T08:47:52.738556387Z",
+    "last_ok_at" : "2026-12-16T08:47:52.738556387Z"
   },
   "egenolf" : {
     "consecutive_failures" : 0,
     "last_count" : 250,
-    "last_fetch_at" : "2026-12-16T01:47:43.295888773Z",
-    "last_ok_at" : "2026-12-16T01:47:43.295888773Z"
+    "last_fetch_at" : "2026-12-16T08:47:52.738556387Z",
+    "last_ok_at" : "2026-12-16T08:47:52.738556387Z"
   },
   "harashobo" : {
     "consecutive_failures" : 0,
     "last_count" : 7,
-    "last_fetch_at" : "2026-12-15T08:47:52.551685257Z",
-    "last_ok_at" : "2026-12-15T08:47:52.551685257Z"
+    "last_fetch_at" : "2026-12-16T08:47:52.738556387Z",
+    "last_ok_at" : "2026-12-16T08:47:52.738556387Z"
   },
   "kruml" : {
     "consecutive_failures" : 0,
     "last_count" : 20,
-    "last_fetch_at" : "2026-12-15T08:47:52.551685257Z",
-    "last_ok_at" : "2026-12-15T08:47:52.551685257Z"
+    "last_fetch_at" : "2026-12-16T08:47:52.738556387Z",
+    "last_ok_at" : "2026-12-16T08:47:52.738556387Z"
   },
   "mie" : {
     "consecutive_failures" : 0,
     "last_count" : 250,
-    "last_fetch_at" : "2026-12-16T01:47:43.295888773Z",
-    "last_ok_at" : "2026-12-16T01:47:43.295888773Z"
+    "last_fetch_at" : "2026-12-16T08:47:52.738556387Z",
+    "last_ok_at" : "2026-12-16T08:47:52.738556387Z"
   },
   "ronin" : {
     "consecutive_failures" : 0,
     "last_count" : 384,
-    "last_fetch_at" : "2026-12-15T08:47:52.551685257Z",
-    "last_ok_at" : "2026-12-15T08:47:52.551685257Z"
+    "last_fetch_at" : "2026-12-16T08:47:52.738556387Z",
+    "last_ok_at" : "2026-12-16T08:47:52.738556387Z"
   },
   "scholten" : {
     "consecutive_failures" : 0,
@@ -50,7 +50,7 @@
   "shukado" : {
     "consecutive_failures" : 0,
     "last_count" : 60,
-    "last_fetch_at" : "2026-12-15T08:47:52.551685257Z",
-    "last_ok_at" : "2026-12-15T08:47:52.551685257Z"
+    "last_fetch_at" : "2026-12-16T08:47:52.738556387Z",
+    "last_ok_at" : "2026-12-16T08:47:52.738556387Z"
   }
 }
