@@ -8,14 +8,14 @@
   "ebay" : {
     "consecutive_failures" : 0,
     "last_count" : 77,
-    "last_fetch_at" : "2026-12-16T01:09:58.290997038Z",
-    "last_ok_at" : "2026-12-16T01:09:58.290997038Z"
+    "last_fetch_at" : "2026-12-16T01:47:43.295888773Z",
+    "last_ok_at" : "2026-12-16T01:47:43.295888773Z"
   },
   "egenolf" : {
     "consecutive_failures" : 0,
     "last_count" : 250,
-    "last_fetch_at" : "2026-12-16T01:09:58.290997038Z",
-    "last_ok_at" : "2026-12-16T01:09:58.290997038Z"
+    "last_fetch_at" : "2026-12-16T01:47:43.295888773Z",
+    "last_ok_at" : "2026-12-16T01:47:43.295888773Z"
   },
   "harashobo" : {
     "consecutive_failures" : 0,
@@ -32,8 +32,8 @@
   "mie" : {
     "consecutive_failures" : 0,
     "last_count" : 250,
-    "last_fetch_at" : "2026-12-16T01:09:58.290997038Z",
-    "last_ok_at" : "2026-12-16T01:09:58.290997038Z"
+    "last_fetch_at" : "2026-12-16T01:47:43.295888773Z",
+    "last_ok_at" : "2026-12-16T01:47:43.295888773Z"
   },
   "ronin" : {
     "consecutive_failures" : 0,
