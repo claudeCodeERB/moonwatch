@@ -81,4 +81,10 @@ class ListingFilterTest {
         assertTrue(matcher.match("#84 - Cloth-beating Moon").contains(84));
         assertTrue(matcher.match("A Poor Student").isEmpty());
     }
+
+    @Test
+    void TC07_semicolonAndJapaneseAliases_match_resolveEachAlias() {
+        assertEquals(List.of(60), matcher.match("Yoshitoshi woodblock: The Bamboo Cutter"));
+        assertEquals(List.of(26), matcher.match("月岡芳年「月百姿 つきのかけら 呉剛」明治19年"));
+    }
 }

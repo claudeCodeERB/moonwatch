@@ -20,7 +20,7 @@ public record ReferenceData(List<Design> designs, List<Comp> comps, Set<Integer>
             String tier = row.getOrDefault("premium_tier", "");
             designs.add(new Design(Integer.parseInt(row.get("stevenson_no")), row.get("title_en"),
                     row.getOrDefault("title_romaji", ""), row.getOrDefault("title_ja", ""),
-                    Arrays.stream(row.getOrDefault("aliases", "").split("\\|")).map(String::strip).filter(s -> !s.isEmpty()).toList(),
+                    Arrays.stream(row.getOrDefault("aliases", "").split("[|;]")).map(String::strip).filter(s -> !s.isEmpty()).toList(),
                     tier.isBlank() ? 2 : Integer.parseInt(tier), row.getOrDefault("number_source", "")));
         }
         List<Comp> comps = new ArrayList<>();

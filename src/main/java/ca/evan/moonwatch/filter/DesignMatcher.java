@@ -24,7 +24,14 @@ public class DesignMatcher {
 
     public DesignMatcher(List<Design> designs) {
         for (Design design : designs) {
-            List<String> english = new ArrayList<>(design.aliases());
+            List<String> english = new ArrayList<>();
+            for (String alias : design.aliases()) {
+                if (alias.chars().allMatch(c -> c < 128)) {
+                    english.add(alias);
+                } else if (normalizeJapanese(alias).length() >= 2) {
+                    phrases.add(new Phrase(design.number(), Set.of(), normalizeJapanese(alias)));
+                }
+            }
             english.add(design.titleEn());
             english.add(design.titleRomaji());
             english.add(design.titleRomaji().split("—")[0]);
