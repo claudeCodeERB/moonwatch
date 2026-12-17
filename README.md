@@ -87,7 +87,9 @@ WordPress dealer with `adapter: rss`.
   prices) covering 64 designs, plus a Mie Gallery sold price and 15 dealer asking prices for designs that had no
   sold price. Asking rows (venue `(dealer, asking)`) are what a dealer listed an untrimmed original copy at, taken
   from moonwatch's own listings and assessments, so they are an upper bound rather than a sale. A listing is never
-  shown its own price as a comp. 74 designs now have comps. `prepare` writes each matched design's comp count,
+  shown its own price as a comp. A further 80 Egenolf sold prices come from its whole store history, each checked by
+  eye against the reference scan; their `sale_date` is the date Egenolf listed the print, and 2019-07-27 is when its
+  store moved to Shopify, so those sales may be older. 95 designs now have comps. `prepare` writes each matched design's comp count,
   median, mean and range in CAD into the candidate's context, plus an anchor that blends the design's median with
   the series baseline (the median of every design's median) as if the baseline were two more comps, so a design
   resting on one or two dealer sales is not valued from a single outstanding copy. Add auction results as you have them.
@@ -116,9 +118,9 @@ WordPress dealer with `adapter: rss`.
   `python scripts/fetch_reference_images.py` (needs Pillow; it only downloads missing files). `prepare` copies the
   scans of the matched designs into each
   candidate folder as `reference-NN.jpg`, and the assessor uses them to confirm the design and judge colour loss.
-- `reference/images/sheets/NN.jpg`: full-sheet photos from Egenolf Gallery's sold inventory for 85 designs, each
+- `reference/images/sheets/NN.jpg`: full-sheet photos from Egenolf Gallery's sold inventory for 86 designs, each
   checked by eye against the Commons scan, with the page and image URL in `sheets/SOURCES.csv`. Egenolf has no sold
-  copy under a recognisable title for #1, 5, 37, 43, 44, 48, 54, 62, 71, 84, 87, 88, 93, 94 and 99. To restore a
+  copy under a recognisable title for #1, 5, 37, 43, 48, 54, 62, 71, 84, 87, 88, 93, 94 and 99. To restore a
   missing file, run `python scripts/fetch_egenolf_references.py`, which downloads only the rows in SOURCES.csv. The
   Commons scans are cropped at the border, so these are what the assessor compares margins, proportions and the
   publisher's block against when judging trimming. When a listing is assessed again, `context.md` shows the earlier
