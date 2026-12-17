@@ -44,7 +44,8 @@ Everything else is recorded as WATCHED or PASSED with no email. A weekly newslet
 after Saturday 03:00, normally the 3:47am run (`digest` in `config/moonwatch.yaml`): the 5 open listings with the highest value factor
 (condition-adjusted fair midpoint divided by landed cost), each with its photo, price, edition, condition and
 summary. Ended auctions, expired listings and prints whose assessment flags them as trimmed are left out, and
-designs you already own are marked.
+designs you already own are marked. Any enabled source that has failed three or more runs in a row is listed at the end under
+"Sources needing attention", with its last error and when it last worked.
 
 ## Sources
 
@@ -115,6 +116,14 @@ WordPress dealer with `adapter: rss`.
   `python scripts/fetch_reference_images.py` (needs Pillow; it only downloads missing files). `prepare` copies the
   scans of the matched designs into each
   candidate folder as `reference-NN.jpg`, and the assessor uses them to confirm the design and judge colour loss.
+- `reference/images/sheets/NN.jpg`: full-sheet photos from Egenolf Gallery's sold inventory for the 34 designs with an
+  Egenolf comp, fetched with `python scripts/fetch_egenolf_references.py` and listed in `sheets/SOURCES.csv`. The
+  Commons scans are cropped at the border, so these are what the assessor compares margins, proportions and the
+  publisher's block against when judging trimming. When a listing is assessed again, `context.md` shows the earlier
+  trimmed verdict and the assessor keeps it unless the photos are new or it can name evidence that was missed, since the
+  flag used to flip between assessments of the same photos. `prepare` copies them as `reference-NN-sheet.jpg`. They show
+  outstanding copies, so the assessor treats them as a best case for impression. They are Egenolf's photographs:
+  keep them as internal references, never in emails.
 - `reference/owned.csv`: your collection, one row per print by Stevenson number. It sets which listings need the higher owned-design bar.
 - `reference/edition-notes.md`, `reference/buying-rules.md`: templates for you to fill in.
 

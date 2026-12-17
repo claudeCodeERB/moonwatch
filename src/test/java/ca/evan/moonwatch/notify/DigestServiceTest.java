@@ -6,6 +6,7 @@ import ca.evan.moonwatch.config.Workspace;
 import ca.evan.moonwatch.listing.Listing;
 import ca.evan.moonwatch.listing.ListingStatus;
 import ca.evan.moonwatch.listing.ListingType;
+import ca.evan.moonwatch.listing.SourceHealth;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,6 +17,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -60,6 +62,23 @@ class DigestServiceTest {
         assertTrue(email.attachments().stream().allMatch(OutboxEmail.Attachment::inline));
         assertTrue(email.bodyHtml().contains("cid:att0") && email.bodyHtml().contains("cid:att4"));
         assertFalse(email.bodyText().contains("Design 60") || email.bodyText().contains("Design 61") || email.bodyText().contains("Design 62"));
+    }
+
+    @Test
+    void TC02_sourceFailingThreeRuns_render_listsItUnderSourcesNeedingAttention() throws IOException {
+        Workspace workspace = TestSupport.workspace(dir);
+        Toolkit toolkit = TestSupport.toolkit(workspace, TestSupport.NOW, new TestSupport.Images());
+        Instant lastOk = Instant.parse("2026-12-10T08:00:00Z");
+        Files.createDirectories(workspace.data("source-health.json").getParent());
+        SourceHealth.write(workspace.data("source-health.json"), Map.of(
+                "egenolf", new SourceHealth(TestSupport.NOW, lastOk, "HTTP 503", 4, 12),
+                "ronin", new SourceHealth(TestSupport.NOW, lastOk, "HTTP 500", 2, 30)));
+
+        OutboxEmail email = new DigestService(toolkit).render();
+
+        assertTrue(email.bodyText().contains("Sources needing attention:\n  Egenolf Gallery has failed 4 runs in a row, last worked Dec 10: HTTP 503"));
+        assertFalse(email.bodyText().contains("Ronin"));
+        assertTrue(email.bodyHtml().contains("<h3>Sources needing attention</h3>"));
     }
 
     private static Listing listing(String id, ListingStatus status, Instant endsAt) {

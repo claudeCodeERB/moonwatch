@@ -5,6 +5,7 @@ import ca.evan.moonwatch.config.AppConfig;
 import ca.evan.moonwatch.config.SourceConfig;
 import ca.evan.moonwatch.listing.JsonlStore;
 import ca.evan.moonwatch.listing.Listing;
+import ca.evan.moonwatch.listing.SourceHealth;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.math.BigDecimal;
@@ -25,6 +26,7 @@ import java.util.Set;
 public class DigestService {
 
     private static final int TOP = 5;
+    private static final int FAILING_RUNS = 3;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 
     private final Toolkit toolkit;
@@ -109,6 +111,15 @@ public class DigestService {
         String footer = open.size() + " assessed listings are open in total"
                 + (trimmed == 0 ? "" : ", not counting " + trimmed + " left out as trimmed")
                 + ". Rankings use each listing's latest assessment.";
+        List<String> problems = sourceProblems(zone);
+        if (!problems.isEmpty()) {
+            text.add("");
+            text.add("Sources needing attention:");
+            problems.forEach(p -> text.add("  " + p));
+            html.append("<hr><h3>Sources needing attention</h3><ul>");
+            problems.forEach(p -> html.append("<li>").append(AlertRenderer.escape(p)).append("</li>"));
+            html.append("</ul>");
+        }
         text.add("");
         text.add(footer);
         html.append("<hr><p style=\"color:#666\">").append(AlertRenderer.escape(footer)).append("</p></div>");
@@ -118,6 +129,22 @@ public class DigestService {
                 + ratio(latest.get(top.getFirst().id())).setScale(2, RoundingMode.HALF_UP).toPlainString());
         return new OutboxEmail("DIGEST", toolkit.config().notification().to(), subject, String.join("\n", text), html.toString(),
                 top.stream().map(Listing::id).toList(), photos);
+    }
+
+    private List<String> sourceProblems(ZoneId zone) {
+        List<String> problems = new ArrayList<>();
+        Map<String, SourceHealth> health = SourceHealth.read(toolkit.workspace().data("source-health.json"));
+        for (SourceConfig source : toolkit.workspace().sources()) {
+            SourceHealth h = health.get(source.code());
+            if (!source.enabled() || h == null || h.consecutiveFailures() < FAILING_RUNS) {
+                continue;
+            }
+            String error = h.lastError() == null ? "unknown error" : h.lastError().length() > 120 ? h.lastError().substring(0, 120) + "..." : h.lastError();
+            problems.add(source.name() + " has failed " + h.consecutiveFailures() + " runs in a row"
+                    + (h.lastOkAt() == null ? ", and has never worked" : ", last worked " + DAY.format(h.lastOkAt().atZone(zone)))
+                    + ": " + error);
+        }
+        return problems;
     }
 
     private String sourceName(String code) {

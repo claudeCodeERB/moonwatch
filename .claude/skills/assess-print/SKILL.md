@@ -16,7 +16,10 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
 
 1. Open every file in `images/` with the Read tool. Then read `listing.json` and `context.md`. Then open each
    `reference-NN.jpg` in the folder: a public-domain scan of a good impression of matched design NN, for comparison
-   only. If you identify a design that is not matched, open `reference/images/NN.jpg` for it if that file exists.
+   only. Where it exists, also open `reference-NN-sheet.jpg`: a dealer's photo of a full, untrimmed sheet of an
+   outstanding copy. Use the scan for composition and the sheet for margins, proportions and the publisher's block.
+   The sheet shows a best case, so judge impression against both and do not call a copy average just because it is
+   less vivid than the sheet. If you identify a design that is not matched, open `reference/images/NN.jpg` for it if that file exists.
 2. Judge only from the photos and text given. When the photos cannot support a finding, say so and lower confidence.
    Small or colour-shifted photos mean `photo_quality` of `limited` or `insufficient`.
 3. Identify every design shown. Use the matched designs in `context.md` as a hint, not as truth, and check the
@@ -62,7 +65,12 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
    Look hard for trimming and flag it as `trimmed`, never as `other`: margins narrower than usual or uneven, the
    publisher's date cartouche or the title cartouche cut into, the border line missing on a side, a blank paper
    band or strip that looks added, or a sheet smaller than a full oban (about 37 x 25 cm). Backing counts as `backed`.
-   If trimming is likely but not certain, still flag it with `low` confidence and ask the seller. The toolkit
+   When a `reference-NN-sheet.jpg` is present, compare against it: the ratio of the image's width to its height, the
+   width of each margin relative to the image, and whether the whole publisher's block fits inside the left margin
+   with paper to spare. Base the flag on those comparisons, not on an overall impression, and name them in the evidence.
+   If trimming is likely but not certain, still flag it with `low` confidence and ask the seller. If `context.md` has
+   an "Earlier assessment of this listing" section, keep its trimmed verdict unless the photos are new or you can name
+   specific evidence the earlier assessment missed. The toolkit
    applies `trimmed-factors` for each trimmed flag, so do not discount the fair value yourself for trimming.
 7. Value from the comp averages in `context.md` first: start from the design's `anchor`, which blends its median
    comp with the series baseline, never from the single highest comp. One dealer sale of an outstanding copy says

@@ -40,7 +40,7 @@ class PreparerTest {
     Path dir;
 
     @Test
-    void TC01_ebayCandidates_prepare_skipsDeclaredReproductionAndWritesSellerDetailsAndReferenceScan() throws IOException {
+    void TC01_ebayCandidates_prepare_skipsDeclaredReproductionAndWritesSellerDetailsReferencesAndEarlierVerdict() throws IOException {
         List<String> contexts = new ArrayList<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/identity/v1/oauth2/token", exchange -> respond(exchange, "{\"access_token\":\"t\"}"));
@@ -54,6 +54,11 @@ class PreparerTest {
             Workspace workspace = TestSupport.workspace(dir);
             Files.createDirectories(workspace.reference("images"));
             Files.write(workspace.reference("images").resolve("28.jpg"), new byte[]{1, 2, 3});
+            Files.createDirectories(workspace.reference("images").resolve("sheets"));
+            Files.write(workspace.reference("images").resolve("sheets").resolve("28.jpg"), new byte[]{4, 5});
+            Files.createDirectories(workspace.data("assessments.jsonl").getParent());
+            Files.writeString(workspace.data("assessments.jsonl"), "{\"listing_id\":\"ebay:" + ORIGINAL + "\",\"edition\":{\"publisher_margin\":\"present\"},"
+                    + "\"condition\":{\"flags\":[{\"type\":\"trimmed\",\"confidence\":\"low\",\"evidence\":\"right margin narrow\"}]}}\n");
             Path sources = workspace.config("sources.yaml");
             Files.writeString(sources, Files.readString(sources).replace("ship-to-country: \"CA\"",
                     "ship-to-country: \"CA\", base-url: \"http://127.0.0.1:" + server.getAddress().getPort() + "\""));
@@ -76,7 +81,9 @@ class PreparerTest {
             String context = Files.readString(folder.resolve("context.md"));
             assertTrue(context.contains("Seller's listing details") && context.contains("backing applied"));
             assertTrue(context.contains("seller's shipping quote"));
-            assertTrue(context.contains("Reference scans of the matched designs: reference-28.jpg"));
+            assertTrue(context.contains("Reference images of the matched designs: reference-28.jpg, reference-28-sheet.jpg"));
+            assertTrue(context.contains("- Trimmed: flagged, low confidence: right margin narrow"));
+            assertArrayEquals(new byte[]{4, 5}, Files.readAllBytes(folder.resolve("reference-28-sheet.jpg")));
             assertTrue(context.contains("## Comp averages in CAD") && context.contains("Series baseline"));
             assertArrayEquals(new byte[]{1, 2, 3}, Files.readAllBytes(folder.resolve("reference-28.jpg")));
             assertTrue(contexts.stream().allMatch(c -> c.contains("country%3DCA")));

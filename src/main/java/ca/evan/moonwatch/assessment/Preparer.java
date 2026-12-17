@@ -23,6 +23,8 @@ import ca.evan.moonwatch.util.Json;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import com.fasterxml.jackson.databind.JsonNode;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -34,6 +36,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +51,7 @@ public class Preparer {
     private final AppConfig config;
     private final Map<String, EbayBrowseSource> detailSources = new LinkedHashMap<>();
     private ObservedComps observedComps;
+    private Map<String, JsonNode> assessmentsByListing;
 
     public Preparer(Toolkit toolkit) {
         this(toolkit, System.getenv());
@@ -217,6 +221,12 @@ public class Preparer {
                 Files.copy(image, dir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
                 copied.add(name);
             }
+            Path sheet = toolkit.workspace().reference("images").resolve("sheets").resolve("%02d.jpg".formatted(design));
+            if (Files.isRegularFile(sheet)) {
+                String name = "reference-%02d-sheet.jpg".formatted(design);
+                Files.copy(sheet, dir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                copied.add(name);
+            }
         }
         return copied;
     }
@@ -294,7 +304,7 @@ public class Preparer {
             md.append(", ends ").append(listing.auctionEndsAt());
         }
         md.append("\n- Images saved: ").append(String.join(", ", images)).append("\n");
-        md.append("- Reference scans of the matched designs: ").append(references.isEmpty() ? "none" : String.join(", ", references))
+        md.append("- Reference images of the matched designs: ").append(references.isEmpty() ? "none" : String.join(", ", references))
                 .append("\n");
         md.append("- Prompt version: ").append(config.analysis().promptVersion()).append("\n\n");
         md.append("## Landed cost in CAD\n\n").append(cost == null ? "Unknown: no price yet." : cost.describe() + " (" + cost.note() + ")").append("\n\n");
@@ -309,6 +319,7 @@ public class Preparer {
         } else if (detailSources.containsKey(listing.source())) {
             md.append("## Seller's listing details\n\nCould not be fetched this run; judge from the title and photos.\n\n");
         }
+        previousAssessment(listing).ifPresent(previous -> md.append(earlierVerdict(listing, previous)));
         md.append("## Matched designs\n\n");
         if (listing.matchedDesigns().isEmpty()) {
             md.append("No design matched from the text. Identify the design from the photos.\n\n");
@@ -376,6 +387,31 @@ public class Preparer {
                     .forEach(f -> md.append("- ").append(f.rating()).append(" on ").append(f.listingId())
                             .append(f.note() == null || f.note().isBlank() ? "" : ": " + f.note()).append("\n"));
         }
+        return md.toString();
+    }
+
+    private Optional<JsonNode> previousAssessment(Listing listing) {
+        if (assessmentsByListing == null) {
+            assessmentsByListing = new HashMap<>();
+            new JsonlStore<>(toolkit.workspace().data("assessments.jsonl"), JsonNode.class).readAll()
+                    .forEach(a -> assessmentsByListing.put(a.path("listing_id").asText(), a));
+        }
+        return Optional.ofNullable(assessmentsByListing.get(listing.id()));
+    }
+
+    private static String earlierVerdict(Listing listing, JsonNode previous) {
+        StringBuilder md = new StringBuilder("## Earlier assessment of this listing\n\n");
+        md.append("- Reassessed because: ").append(listing.filterReason() == null ? "queued again" : listing.filterReason()).append("\n");
+        md.append("- Publisher margin: ").append(previous.path("edition").path("publisher_margin").asText("unknown")).append("\n");
+        List<String> trimmed = new ArrayList<>();
+        for (JsonNode flag : previous.path("condition").path("flags")) {
+            if (flag.path("type").asText().equals("trimmed")) {
+                trimmed.add(flag.path("confidence").asText() + " confidence: " + flag.path("evidence").asText());
+            }
+        }
+        md.append("- Trimmed: ").append(trimmed.isEmpty() ? "not flagged" : "flagged, " + String.join("; ", trimmed)).append("\n\n");
+        md.append("Keep the earlier trimmed verdict unless the photos are new or you can point to specific evidence the earlier"
+                + " assessment missed, and say which in the flag's evidence.\n\n");
         return md.toString();
     }
 
