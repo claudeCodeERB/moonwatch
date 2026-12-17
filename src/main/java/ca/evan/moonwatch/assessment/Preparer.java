@@ -15,6 +15,7 @@ import ca.evan.moonwatch.notify.Feedback;
 import ca.evan.moonwatch.reference.Comp;
 import ca.evan.moonwatch.reference.Design;
 import ca.evan.moonwatch.reference.ReferenceData;
+import ca.evan.moonwatch.source.BuyeeAlertParser;
 import ca.evan.moonwatch.source.EbayBrowseSource;
 import ca.evan.moonwatch.source.ItemDetails;
 import ca.evan.moonwatch.util.Json;
@@ -227,8 +228,10 @@ public class Preparer {
         Shipping shipping = listing.shipping();
         String country = shipping != null && shipping.fromCountry() != null ? shipping.fromCountry()
                 : source == null ? null : source.country();
+        BigDecimal fixedFees = source == null ? BigDecimal.ZERO
+                : toolkit.fx().toCad(new BigDecimal(source.setting("fixed-fees", "0")), source.currency());
         return calculator.calculate(listing.price(), listing.currency(),
-                source == null ? BigDecimal.ZERO : source.buyersPremiumPct(), country, shipping);
+                source == null ? BigDecimal.ZERO : source.buyersPremiumPct(), country, shipping, fixedFees);
     }
 
     private SourceConfig sourceFor(String code) {
@@ -243,7 +246,7 @@ public class Preparer {
                 break;
             }
             try {
-                byte[] bytes = toolkit.downloader().download(url);
+                byte[] bytes = toolkit.downloader().download(BuyeeAlertParser.originalImage(url));
                 Path target = dir.resolve("%02d.jpg".formatted(index));
                 if (!writeScaled(bytes, target)) {
                     String ext = url.replaceAll("\\?.*", "").replaceAll(".*\\.([A-Za-z]{3,4})$", "$1").toLowerCase();

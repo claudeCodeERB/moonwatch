@@ -18,7 +18,7 @@ relevance-terms:
   - "hundred views of the moon"
   - "100 views of the moon"
   - "月百姿"
-noise-terms: [book, books, hardcover, paperback, "john stevenson", catalogue, catalog, postcard, poster, giclee, giclée, canvas, facsimile, reproduction, reprint, "art print", "wall art", matte, a3, a4, 8x10, "print of", calendar, magnet, puzzle, "tote bag", mug, t-shirt, tenugui]
+noise-terms: [book, books, hardcover, paperback, "john stevenson", catalogue, catalog, postcard, poster, giclee, giclée, canvas, facsimile, reproduction, reprint, "art print", "wall art", matte, a3, a4, 8x10, "print of", calendar, magnet, puzzle, "tote bag", mug, t-shirt, tenugui, a2, ポスター, 壁紙, 複製, 復刻, 再構築, ジクレー]
 filter:
   max-price-cad: 6000
   dhash-max-distance: 8

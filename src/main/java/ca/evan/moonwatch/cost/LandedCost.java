@@ -9,7 +9,7 @@ public record LandedCost(BigDecimal priceCad, BigDecimal buyersPremiumCad, BigDe
                          BigDecimal dutyCad, BigDecimal hstCad, BigDecimal totalCad, String note) {
 
     public String describe() {
-        return "price CA$%s + premium CA$%s + shipping CA$%s + duty CA$%s + HST CA$%s = CA$%s".formatted(
+        return "price CA$%s + premium and fees CA$%s + shipping CA$%s + duty CA$%s + HST CA$%s = CA$%s".formatted(
                 priceCad.toPlainString(), buyersPremiumCad.toPlainString(), shippingCad.toPlainString(),
                 dutyCad.toPlainString(), hstCad.toPlainString(), totalCad.toPlainString());
     }

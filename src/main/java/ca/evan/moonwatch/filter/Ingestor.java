@@ -10,6 +10,7 @@ import ca.evan.moonwatch.listing.PricePoint;
 import ca.evan.moonwatch.listing.RawListing;
 import ca.evan.moonwatch.listing.RunState;
 import ca.evan.moonwatch.source.AlertEmail;
+import ca.evan.moonwatch.source.AlertParser;
 import ca.evan.moonwatch.source.EmailAlertParser;
 import ca.evan.moonwatch.util.Json;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -221,7 +222,7 @@ public class Ingestor {
 
     private List<RawListing> readAlerts(Report report) {
         List<RawListing> listings = new ArrayList<>();
-        List<EmailAlertParser> parsers = EmailAlertParser.defaults();
+        List<AlertParser> parsers = EmailAlertParser.defaults();
         for (Path file : files(toolkit.workspace().work("inbox", "alerts"), ".json", 1)) {
             try {
                 AlertEmail email = Json.MAPPER.readValue(file.toFile(), AlertEmail.class);

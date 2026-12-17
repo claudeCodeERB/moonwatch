@@ -100,6 +100,17 @@ sources:
     country: US
     currency: USD
 
+  - code: buyee-alerts
+    name: Yahoo Auctions Japan via Buyee saved-search emails
+    adapter: email
+    tier: 3
+    enabled: true
+    country: JP
+    currency: JPY
+    buyers-premium-pct: 4
+    settings: { fixed-fees: "1500" }
+    note: "Buyee's per-item service fee and Japanese domestic shipping are estimated as fixed-fees (JPY) and its payment fees as buyers-premium-pct; adjust both after a first purchase"
+
   - code: liveauctioneers-alerts
     name: LiveAuctioneers saved-search emails
     adapter: email

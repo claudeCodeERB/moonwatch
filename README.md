@@ -59,10 +59,11 @@ designs you already own are marked.
 | Scholten Japanese Art | `scholten` | Yoshitoshi inventory page | Live, fixture recorded |
 | Shukado | `shukado` | Yoshitoshi artist page + item pages (Shift_JIS) | Live, fixture recorded |
 | eBay | `ebay` | Browse API `item_summary/search`, then `item/{id}` for each prepared candidate | Live with `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` |
-| eBay, LiveAuctioneers, Invaluable saved searches | `*-alerts` | Gmail label `moonwatch/alerts`, parsed in Java, Claude extracts unknown formats | Built, waits for the Gmail labels and saved searches |
+| eBay, LiveAuctioneers, Invaluable saved searches | `*-alerts` | Gmail label `moonwatch/alerts`, parsed in Java (click-tracking links are decoded, LiveAuctioneers thumbnails are swapped for the full image), Claude extracts unknown formats | Built, waits for the Gmail labels and saved searches |
 | Waddington's | `waddingtons` | | Disabled: `bid.waddingtons.ca` blocks automated requests (CloudFront 403); covered by auction-platform alerts |
 | Zacke | `zacke` | | Disabled: Cloudflare challenge (HTTP 403); reach it through LiveAuctioneers/Invaluable alerts |
 | Yahoo Auctions Japan via Buyee | `buyee` | | Disabled: HTTP 403 to automated requests, not bypassed by design |
+| Yahoo Auctions Japan via Buyee saved-search emails | `buyee-alerts` | Gmail label `moonwatch/alerts`, parsed in Java | Live. One photo per lot, the full-size original on `auctions.c.yimg.jp`; the end time is approximate because the email only says how many days or hours are left. Landed cost adds estimated Buyee fees (`buyers-premium-pct` 4 and `fixed-fees` ¥1,500 in `config/sources.yaml`) |
 
 eBay details: with `ship-to-country: "CA"` (and optionally `ship-to-postal`) in its settings, the search keeps only
 items that ship to Canada and returns the seller's real shipping quote and item country, which the landed cost uses

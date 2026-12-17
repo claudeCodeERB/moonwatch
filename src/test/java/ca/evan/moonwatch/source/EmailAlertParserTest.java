@@ -7,6 +7,7 @@ import ca.evan.moonwatch.util.Json;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -56,5 +57,37 @@ class EmailAlertParserTest {
         assertEquals("yoshitoshi-tsuki-hyakushi-two-prints-123-c-a1b2c3d4e5", lot.externalId());
         assertEquals("EUR", lot.currency());
         assertEquals(new BigDecimal("600"), lot.price());
+    }
+
+    @Test
+    void TC04_buyeeSavedSearchEmail_parse_readsYenPriceOriginalImageAndApproximateEnd() throws Exception {
+        List<RawListing> listings = parse(email("email/buyee-alert-sample.json"));
+
+        assertEquals(2, listings.size());
+        RawListing dragon = listings.getFirst();
+        assertEquals("buyee-alerts:s1253107983", dragon.id());
+        assertEquals("https://buyee.jp/item/yahoo/auction/s1253107983", dragon.url());
+        assertTrue(dragon.title().contains("史家村月夜"));
+        assertEquals(new BigDecimal("385000"), dragon.price());
+        assertEquals("JPY", dragon.currency());
+        assertEquals(ListingType.AUCTION, dragon.listingType());
+        assertEquals(Instant.parse("2026-12-22T22:28:01Z"), dragon.auctionEndsAt());
+        assertEquals("https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/dr000/auc0211/user/abc/i-img829x1200-17951649193232em2ejl38.jpg",
+                dragon.imageUrls().getFirst());
+        assertEquals(Instant.parse("2026-12-17T03:28:01Z"), listings.get(1).auctionEndsAt());
+        assertTrue(listings.get(1).description().contains("2 bid(s)"));
+    }
+
+    @Test
+    void TC05_liveAuctioneersAlertWithTrackedLinks_parse_decodesItemsAndIgnoresBidButtons() throws Exception {
+        List<RawListing> listings = parse(email("email/liveauctioneers-tracked-alert-sample.json"));
+
+        assertEquals(2, listings.size());
+        RawListing first = listings.getFirst();
+        assertEquals("249974258", first.externalId());
+        assertEquals("Tsukioka Yoshitoshi - Hakamadare Yasusuke and Kido...", first.title());
+        assertEquals(new BigDecimal("100"), first.price());
+        assertEquals("https://p1.liveauctioneers.com/306/441805/249974258_1_x.jpg", first.imageUrls().getFirst());
+        assertEquals(new BigDecimal("1250"), listings.get(1).price());
     }
 }

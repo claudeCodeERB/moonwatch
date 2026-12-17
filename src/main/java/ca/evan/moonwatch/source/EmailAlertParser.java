@@ -6,7 +6,9 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,13 +17,18 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public record EmailAlertParser(String sourceCode, String senderDomain, Pattern itemLink, String itemUrlTemplate,
-                               String defaultCurrency, ListingType listingType) {
+                               String defaultCurrency, ListingType listingType) implements AlertParser {
+
+    private static final Pattern CALL_TO_ACTION = Pattern.compile(
+            "(?i)(bid now|view|view item|view lot|view all.*|see more|see details|watch|shop now|buy it now|more info)");
+    private static final Pattern GENERIC_TITLE = Pattern.compile("(?i)(item|lot|image|photo)");
+    private static final Pattern TRACKING_PAYLOAD = Pattern.compile("[?&]p=([A-Za-z0-9_+/=-]{20,})");
 
     private static final Pattern MONEY = Pattern.compile(
             "(US\\s?\\$|C\\s?\\$|CA\\s?\\$|CAD|USD|GBP|EUR|JPY|\\$|£|€|¥)\\s?(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{2})?|\\d+(?:\\.\\d{2})?)");
 
-    public static List<EmailAlertParser> defaults() {
-        return List.of(
+    public static List<AlertParser> defaults() {
+        return List.of(new BuyeeAlertParser(),
                 new EmailAlertParser("ebay-alerts", "ebay.", Pattern.compile("ebay\\.[a-z.]+/itm/(?:[^/?\"]+/)?(\\d{9,})"),
                         "https://www.ebay.com/itm/%s", "USD", ListingType.FIXED_PRICE),
                 new EmailAlertParser("liveauctioneers-alerts", "liveauctioneers.com",
@@ -32,10 +39,12 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
                         "https://www.invaluable.com/auction-lot/%s", "USD", ListingType.AUCTION));
     }
 
+    @Override
     public boolean handles(AlertEmail email) {
         return email.from() != null && email.from().toLowerCase().contains(senderDomain);
     }
 
+    @Override
     public List<RawListing> parse(AlertEmail email) {
         String body = email.body() == null ? "" : email.body();
         return body.contains("<") ? parseHtml(body) : parseText(body);
@@ -44,32 +53,70 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
     private List<RawListing> parseHtml(String html) {
         Map<String, RawListing> byId = new LinkedHashMap<>();
         for (Element link : Jsoup.parse(html).select("a[href]")) {
-            Matcher matcher = itemLink.matcher(link.attr("href"));
+            Matcher matcher = itemLink.matcher(unwrapTracking(link.attr("href")));
             if (!matcher.find()) {
                 continue;
             }
             String id = matcher.group(1);
             Element img = link.selectFirst("img");
-            String title = link.text().isBlank() && img != null ? img.attr("alt") : link.text();
+            String text = CALL_TO_ACTION.matcher(link.text().strip()).matches() ? "" : link.text().strip();
+            String alt = img == null ? "" : img.attr("alt").strip();
+            String candidate = text.isBlank() ? alt : text;
             RawListing existing = byId.get(id);
-            if (title.isBlank() && existing != null) {
-                continue;
-            }
-            Element container = link;
+            String title = existing == null || candidate.length() > existing.title().length() ? candidate : existing.title();
             Optional<Money> money = Optional.empty();
-            for (int depth = 0; depth < 5 && container.parent() != null && money.isEmpty(); depth++) {
-                container = container.parent();
-                money = money(container.text());
+            String context = existing == null ? "" : existing.description();
+            if (existing == null || existing.price() == null) {
+                Element container = link;
+                for (int depth = 0; depth < 10 && container.parent() != null && money.isEmpty(); depth++) {
+                    Element parent = container.parent();
+                    if (otherItemIn(parent, id)) {
+                        break;
+                    }
+                    container = parent;
+                    money = money(container.text());
+                }
+                context = money.isPresent() || existing == null ? container.text() : context;
             }
             List<String> images = new ArrayList<>(existing == null ? List.of() : existing.imageUrls());
-            if (img != null && !img.attr("src").isBlank()) {
-                images.add(img.attr("src"));
+            String src = img == null ? "" : fullSize(img.attr("src"));
+            if (!src.isBlank() && !images.contains(src)) {
+                images.add(src);
             }
-            byId.put(id, listing(id, title.isBlank() && existing != null ? existing.title() : title,
-                    container.text(), money.orElse(null), images));
+            Money price = money.orElse(existing == null || existing.price() == null ? null
+                    : new Money(existing.price(), existing.currency()));
+            byId.put(id, listing(id, title, context, price, images));
         }
-        byId.values().removeIf(l -> l.title().isBlank());
+        byId.values().removeIf(l -> l.title().isBlank() || GENERIC_TITLE.matcher(l.title()).matches());
         return new ArrayList<>(byId.values());
+    }
+
+    static String fullSize(String src) {
+        return src.contains("p1.liveauctioneers.com/") ? src.replaceAll("\\?.*$", "") : src;
+    }
+
+    private boolean otherItemIn(Element element, String id) {
+        for (Element link : element.select("a[href]")) {
+            Matcher matcher = itemLink.matcher(unwrapTracking(link.attr("href")));
+            if (matcher.find() && !matcher.group(1).equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static String unwrapTracking(String href) {
+        Matcher payload = TRACKING_PAYLOAD.matcher(href);
+        if (!payload.find()) {
+            return href;
+        }
+        try {
+            String decoded = new String(Base64.getUrlDecoder().decode(payload.group(1).replace('+', '-').replace('/', '_')
+                    .replace("=", "")), StandardCharsets.UTF_8);
+            return href + " " + decoded.replace("\\", "");
+        } catch (IllegalArgumentException e) {
+            return href;
+        }
     }
 
     private List<RawListing> parseText(String text) {

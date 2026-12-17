@@ -33,7 +33,7 @@ deterministic step. Claude does the photo assessment and the Gmail steps. All st
    `thread_id`, `from`, `date` and `body`.
 5. **Ingest.** `mw ingest`. If it lists unparsed emails in `work/inbox/unparsed/`, read each one and write
    `work/inbox/extracted/<message_id>.json`: a JSON array of objects with `source` (`ebay-alerts`,
-   `liveauctioneers-alerts`, `invaluable-alerts` or `email-unknown`), `external_id`, `url`, `title`, `description`,
+   `liveauctioneers-alerts`, `invaluable-alerts`, `buyee-alerts` or `email-unknown`), `external_id`, `url`, `title`, `description`,
    `price`, `currency`, `listing_type` (`FIXED_PRICE` or `AUCTION`), `auction_ends_at`, `lot_size` and `image_urls`.
    Then run `mw ingest --extracted`.
 6. **Prepare.** `mw prepare`. If it prints "No candidates to assess.", skip to step 8.

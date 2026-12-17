@@ -24,8 +24,13 @@ public class LandedCostCalculator {
 
     public LandedCost calculate(BigDecimal price, String currency, BigDecimal buyersPremiumPct, String country,
                                 Shipping quote) {
+        return calculate(price, currency, buyersPremiumPct, country, quote, BigDecimal.ZERO);
+    }
+
+    public LandedCost calculate(BigDecimal price, String currency, BigDecimal buyersPremiumPct, String country,
+                                Shipping quote, BigDecimal fixedFeesCad) {
         BigDecimal priceCad = fx.toCad(price, currency);
-        BigDecimal premium = pct(priceCad, buyersPremiumPct);
+        BigDecimal premium = pct(priceCad, buyersPremiumPct).add(fixedFeesCad).setScale(2, RoundingMode.HALF_UP);
         boolean quoted = quote != null && quote.quoted();
         BigDecimal shipping = (quoted ? fx.toCad(quote.cost(), quote.currency()) : cost.shippingFor(country))
                 .setScale(2, RoundingMode.HALF_UP);
