@@ -90,6 +90,23 @@ WordPress dealer with `adapter: rss`.
   median, mean and range in CAD into the candidate's context, plus an anchor that blends the design's median with
   the series baseline (the median of every design's median) as if the baseline were two more comps, so a design
   resting on one or two dealer sales is not valued from a single outstanding copy. Add auction results as you have them.
+- `data/observed-comps.csv` (written by `mw finish`): prices moonwatch has seen on its own assessed listings, as a
+  second comp source that grows over time. Only single-design lots with an original or later Meiji edition, medium or
+  high confidence and usable photos count. Each price is divided by the toolkit's quality factor (condition,
+  impression, publisher margin, trimming, from `decision` in `config/moonwatch.yaml`) to estimate the price of a very
+  good, strong, untrimmed copy; copies whose factor is below `comps.min-quality-factor` (0.5) are too far from that
+  to normalize and are left out. Each row has a kind:
+
+  | kind | meaning | weight |
+  |---|---|---|
+  | `dealer_sold` | a dealer marked it sold or on hold | 0.75 |
+  | `dealer_delisted` | the listing disappeared, sold or withdrawn | 0.5 |
+  | `auction_last_bid` | the last bid seen before an auction ended, only when bidding was seen | 0.75 |
+  | `live_ask` | still offered | caps only |
+
+  The anchor's median counts observed prices at their weight next to the curated comps (weight 1), and the anchor
+  never exceeds the lowest normalized live ask, since a comparable copy can be bought for that. Weights are set in
+  `comps.observed-weights`. `reference/comps.csv` stays yours to curate and the toolkit never writes it.
 - `reference/images/NN.jpg`: public-domain scans from Wikimedia Commons, one per design, listed with file page,
   download URL and licence in `reference/images/SOURCES.csv`. All 100 are present.
   Wikimedia rate-limits the cloud environment, so they were fetched from another machine with

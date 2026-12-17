@@ -1,5 +1,6 @@
 package ca.evan.moonwatch.cli;
 
+import ca.evan.moonwatch.assessment.ObservedComps;
 import ca.evan.moonwatch.assessment.Preparer;
 import ca.evan.moonwatch.config.AppConfig;
 import ca.evan.moonwatch.config.SourceConfig;
@@ -234,7 +235,7 @@ public class Main {
         }
     }
 
-    @Command(name = "finish", description = "Append the run log entry.")
+    @Command(name = "finish", description = "Append the run log entry and rewrite data/observed-comps.csv.")
     static class Finish extends Base {
         @Option(names = "--error")
         String error;
@@ -256,6 +257,7 @@ public class Main {
             RunLogEntry entry = new RunLogEntry(state.startedAt, toolkit.now(), state.counts,
                     state.counts.getOrDefault("prepared", 0), state.errors);
             new JsonlStore<>(toolkit.workspace().data("run-log.jsonl"), RunLogEntry.class).append(List.of(entry));
+            ObservedComps.load(toolkit).writeCsv(toolkit.workspace().data("observed-comps.csv"));
             try {
                 Files.deleteIfExists(toolkit.workspace().work("run-state.json"));
             } catch (IOException e) {

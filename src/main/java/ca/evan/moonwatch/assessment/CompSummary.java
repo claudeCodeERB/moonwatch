@@ -1,34 +1,76 @@
 package ca.evan.moonwatch.assessment;
 
+import ca.evan.moonwatch.assessment.ObservedComps.Observation;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
-public record CompSummary(int count, BigDecimal median, BigDecimal mean, BigDecimal min, BigDecimal max, BigDecimal anchor) {
+public record CompSummary(int count, int observed, BigDecimal median, BigDecimal mean, BigDecimal min, BigDecimal max,
+                          BigDecimal lowestLiveAsk, BigDecimal anchor) {
 
     public static final int SERIES_WEIGHT = 2;
 
+    private record Point(BigDecimal cad, BigDecimal weight) {
+    }
+
     public static CompSummary of(List<BigDecimal> cadPrices, BigDecimal seriesMedian) {
-        if (cadPrices.isEmpty()) {
-            return new CompSummary(0, null, null, null, null, seriesMedian);
+        return of(cadPrices, List.of(), seriesMedian);
+    }
+
+    public static CompSummary of(List<BigDecimal> cadPrices, List<Observation> observations, BigDecimal seriesMedian) {
+        List<Point> points = new ArrayList<>();
+        cadPrices.forEach(p -> points.add(new Point(p, BigDecimal.ONE)));
+        observations.stream().filter(o -> !o.liveAsk() && o.weight().signum() > 0)
+                .forEach(o -> points.add(new Point(o.normalizedCad(), o.weight())));
+        BigDecimal lowestLiveAsk = observations.stream().filter(Observation::liveAsk).map(Observation::normalizedCad)
+                .min(BigDecimal::compareTo).orElse(null);
+        int observed = points.size() - cadPrices.size();
+        if (points.isEmpty()) {
+            return new CompSummary(0, 0, null, null, null, null, lowestLiveAsk, cap(seriesMedian, lowestLiveAsk));
         }
-        List<BigDecimal> sorted = cadPrices.stream().sorted().toList();
-        BigDecimal median = median(sorted);
-        BigDecimal mean = sorted.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
-                .divide(BigDecimal.valueOf(sorted.size()), 2, RoundingMode.HALF_UP);
+        points.sort(Comparator.comparing(Point::cad));
+        BigDecimal totalWeight = points.stream().map(Point::weight).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal median = weightedMedian(points, totalWeight);
+        BigDecimal mean = points.stream().map(p -> p.cad().multiply(p.weight())).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(totalWeight, 2, RoundingMode.HALF_UP);
         BigDecimal anchor = seriesMedian == null ? median
-                : median.multiply(BigDecimal.valueOf(sorted.size())).add(seriesMedian.multiply(BigDecimal.valueOf(SERIES_WEIGHT)))
-                .divide(BigDecimal.valueOf(sorted.size() + SERIES_WEIGHT), 2, RoundingMode.HALF_UP);
-        return new CompSummary(sorted.size(), median, mean, sorted.getFirst(), sorted.getLast(), anchor);
+                : median.multiply(totalWeight).add(seriesMedian.multiply(BigDecimal.valueOf(SERIES_WEIGHT)))
+                .divide(totalWeight.add(BigDecimal.valueOf(SERIES_WEIGHT)), 2, RoundingMode.HALF_UP);
+        return new CompSummary(cadPrices.size(), observed, median, mean, points.getFirst().cad(), points.getLast().cad(),
+                lowestLiveAsk, cap(anchor, lowestLiveAsk));
     }
 
     public static BigDecimal median(List<BigDecimal> values) {
         if (values.isEmpty()) {
             return null;
         }
-        List<BigDecimal> sorted = values.stream().sorted().toList();
-        int middle = sorted.size() / 2;
-        return sorted.size() % 2 == 1 ? sorted.get(middle).setScale(2, RoundingMode.HALF_UP)
-                : sorted.get(middle - 1).add(sorted.get(middle)).divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP);
+        List<Point> points = values.stream().sorted().map(v -> new Point(v, BigDecimal.ONE)).toList();
+        return weightedMedian(points, BigDecimal.valueOf(points.size()));
+    }
+
+    private static BigDecimal weightedMedian(List<Point> sorted, BigDecimal totalWeight) {
+        BigDecimal half = totalWeight.divide(BigDecimal.valueOf(2));
+        BigDecimal cumulative = BigDecimal.ZERO;
+        for (int i = 0; i < sorted.size(); i++) {
+            cumulative = cumulative.add(sorted.get(i).weight());
+            int comparison = cumulative.compareTo(half);
+            if (comparison == 0 && i + 1 < sorted.size()) {
+                return sorted.get(i).cad().add(sorted.get(i + 1).cad()).divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP);
+            }
+            if (comparison >= 0) {
+                return sorted.get(i).cad().setScale(2, RoundingMode.HALF_UP);
+            }
+        }
+        return sorted.getLast().cad().setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal cap(BigDecimal anchor, BigDecimal lowestLiveAsk) {
+        if (anchor == null || lowestLiveAsk == null) {
+            return anchor;
+        }
+        return anchor.min(lowestLiveAsk.setScale(2, RoundingMode.HALF_UP));
     }
 }

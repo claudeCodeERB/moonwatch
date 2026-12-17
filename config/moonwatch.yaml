@@ -42,6 +42,9 @@ decision:
   publisher-margin-factors: { present: 1.0, hidden: 0.7, absent: 0.5 }
   trimmed-factors: { high: 0.6, medium: 0.6, low: 0.8 }
   impression-factors: { exceptional: 1.2, strong: 1.0, average: 0.8, weak: 0.55, unknown: 0.85 }
+comps:
+  observed-weights: { auction_last_bid: 0.75, dealer_sold: 0.75, dealer_delisted: 0.5 }
+  min-quality-factor: 0.5
 digest:
   enabled: true
   day: SATURDAY

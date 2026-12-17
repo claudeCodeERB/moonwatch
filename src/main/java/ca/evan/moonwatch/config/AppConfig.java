@@ -20,6 +20,7 @@ public record AppConfig(
         Decision decision,
         Digest digest,
         Fetch fetch,
+        Comps comps,
         String zone) {
 
     public record Notify(String to, String subjectPrefix) {
@@ -50,6 +51,18 @@ public record AppConfig(
             impressionFactors = impressionFactors == null ? Map.of() : Map.copyOf(impressionFactors);
             trimmedFactors = trimmedFactors == null ? Map.of() : Map.copyOf(trimmedFactors);
         }
+    }
+
+    public record Comps(Map<String, BigDecimal> observedWeights, BigDecimal minQualityFactor) {
+
+        public Comps {
+            observedWeights = observedWeights == null ? Map.of() : Map.copyOf(observedWeights);
+            minQualityFactor = minQualityFactor == null ? BigDecimal.ZERO : minQualityFactor;
+        }
+    }
+
+    public Comps compsOrDefault() {
+        return comps == null ? new Comps(null, null) : comps;
     }
 
     public record Digest(boolean enabled, DayOfWeek day, LocalTime after) {

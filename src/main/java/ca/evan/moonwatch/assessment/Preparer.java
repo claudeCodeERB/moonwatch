@@ -47,6 +47,7 @@ public class Preparer {
     private final Toolkit toolkit;
     private final AppConfig config;
     private final Map<String, EbayBrowseSource> detailSources = new LinkedHashMap<>();
+    private ObservedComps observedComps;
 
     public Preparer(Toolkit toolkit) {
         this(toolkit, System.getenv());
@@ -331,19 +332,42 @@ public class Preparer {
                     + " prices other dealers listed copies at, without a confirmed sale: treat them as an upper bound, not a midpoint.\n");
         }
         if (!listing.matchedDesigns().isEmpty()) {
+            ObservedComps observed = observed();
+            List<ObservedComps.Observation> rows = listing.matchedDesigns().stream()
+                    .flatMap(n -> observed.forDesign(n, listing).stream()).toList();
+            md.append("\n## Prices moonwatch has observed\n\n");
+            if (rows.isEmpty()) {
+                md.append("None yet for these designs.\n");
+            } else {
+                md.append("Other listings of these designs that moonwatch assessed. `normalized` divides the price by the toolkit's quality"
+                        + " factor for that copy's condition, impression, publisher margin and trimming, so it estimates the price of a very good,"
+                        + " strong, untrimmed copy.\n\n");
+                md.append("| listing | design | kind | date | price CAD | quality | factor | normalized | weight |\n|---|---|---|---|---|---|---|---|---|\n");
+                for (ObservedComps.Observation o : rows) {
+                    md.append("| %s | %d | %s | %s | %s | %s | %s | %s | %s |\n".formatted(o.listingId(), o.design(), o.kind(),
+                            o.observedOn(), o.priceCad().toPlainString(), o.quality(), o.qualityFactor().toPlainString(),
+                            o.normalizedCad().toPlainString(), o.weight().toPlainString()));
+                }
+                md.append("\n`dealer_sold`: a dealer marked the copy sold or on hold at this price. `dealer_delisted`: the listing disappeared,"
+                        + " sold or withdrawn. `auction_last_bid`: the last bid seen before an auction ended, a floor for the hammer price."
+                        + " `live_ask`: still offered at this price, so a comparable copy can be bought for about this much.\n");
+            }
             BigDecimal seriesMedian = seriesMedianCad(reference);
             md.append("\n## Comp averages in CAD\n\n");
             md.append("Series baseline: the median of every design's median comp is CA$")
                     .append(seriesMedian == null ? "unknown" : seriesMedian.toPlainString()).append(".\n\n");
-            md.append("| design | comps | median | mean | low | high | anchor |\n|---|---|---|---|---|---|---|\n");
+            md.append("| design | comps | observed | median | mean | low | high | lowest live ask | anchor |\n|---|---|---|---|---|---|---|---|---|\n");
             for (int number : listing.matchedDesigns()) {
-                CompSummary summary = CompSummary.of(cadPrices(compsFor(reference, number, listing)), seriesMedian);
-                md.append("| %d | %d | %s | %s | %s | %s | %s |\n".formatted(number, summary.count(), plain(summary.median()),
-                        plain(summary.mean()), plain(summary.min()), plain(summary.max()), plain(summary.anchor())));
+                CompSummary summary = CompSummary.of(cadPrices(compsFor(reference, number, listing)),
+                        observed.forDesign(number, listing), seriesMedian);
+                md.append("| %d | %d | %d | %s | %s | %s | %s | %s | %s |\n".formatted(number, summary.count(), summary.observed(),
+                        plain(summary.median()), plain(summary.mean()), plain(summary.min()), plain(summary.max()),
+                        plain(summary.lowestLiveAsk()), plain(summary.anchor())));
             }
             md.append("\nThe anchor blends the design's median comp with the series baseline, weighted as if the baseline were ")
                     .append(CompSummary.SERIES_WEIGHT).append(" more comps, so a design with one or two comps is pulled toward the series"
-                            + " instead of resting on a single sale. It is a retail level for a very good copy.\n");
+                            + " instead of resting on a single sale. Observed prices count at their weight, using normalized prices, and the anchor"
+                            + " never exceeds the lowest normalized live ask. It is a retail level for a very good copy.\n");
         }
         List<Feedback> feedback = new JsonlStore<>(toolkit.workspace().data("feedback.jsonl"), Feedback.class).readAll();
         if (!feedback.isEmpty()) {
@@ -353,6 +377,13 @@ public class Preparer {
                             .append(f.note() == null || f.note().isBlank() ? "" : ": " + f.note()).append("\n"));
         }
         return md.toString();
+    }
+
+    private ObservedComps observed() {
+        if (observedComps == null) {
+            observedComps = ObservedComps.load(toolkit);
+        }
+        return observedComps;
     }
 
     private String designLine(Design design, ReferenceData reference) {

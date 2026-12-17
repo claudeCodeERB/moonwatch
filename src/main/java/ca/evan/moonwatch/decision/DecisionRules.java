@@ -48,20 +48,31 @@ public class DecisionRules {
         BigDecimal mid = valuation.path("fair_hammer_low_cad").decimalValue()
                 .add(valuation.path("fair_hammer_high_cad").decimalValue())
                 .divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP);
+        return mid.multiply(qualityFactor(assessment)).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal qualityFactor(JsonNode assessment) {
         String overall = assessment.path("condition").path("overall").asText("unknown");
         BigDecimal factor = config.conditionFactors().getOrDefault(overall, BigDecimal.ONE);
         String margin = assessment.path("edition").path("publisher_margin").asText("present");
         BigDecimal marginFactor = config.publisherMarginFactors().getOrDefault(margin, BigDecimal.ONE);
-        String impression = assessment.path("impression").path("quality").asText("strong");
-        if (impression.equals("exceptional") && !assessment.path("impression").path("confidence").asText().equals("high")) {
-            impression = "strong";
-        }
-        BigDecimal impressionFactor = config.impressionFactors().getOrDefault(impression, BigDecimal.ONE);
-        return mid.multiply(factor).multiply(marginFactor).multiply(impressionFactor).multiply(trimmedFactor(assessment))
-                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal impressionFactor = config.impressionFactors().getOrDefault(impression(assessment), BigDecimal.ONE);
+        return factor.multiply(marginFactor).multiply(impressionFactor).multiply(trimmedFactor(assessment));
     }
 
-    private BigDecimal trimmedFactor(JsonNode assessment) {
+    public static String impression(JsonNode assessment) {
+        String impression = assessment.path("impression").path("quality").asText("strong");
+        if (impression.equals("exceptional") && !assessment.path("impression").path("confidence").asText().equals("high")) {
+            return "strong";
+        }
+        return impression;
+    }
+
+    public static boolean qualifyingEdition(JsonNode assessment) {
+        return QUALIFYING_EDITIONS.contains(assessment.path("edition").path("assessment").asText());
+    }
+
+    public BigDecimal trimmedFactor(JsonNode assessment) {
         BigDecimal lowest = BigDecimal.ONE;
         for (JsonNode flag : assessment.path("condition").path("flags")) {
             if (flag.path("type").asText().equals("trimmed")) {
