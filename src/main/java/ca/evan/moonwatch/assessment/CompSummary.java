@@ -9,7 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 
 public record CompSummary(int count, int observed, BigDecimal median, BigDecimal mean, BigDecimal min, BigDecimal max,
-                          BigDecimal lowestLiveAsk, BigDecimal anchor) {
+                          BigDecimal liveAskCap, BigDecimal anchor) {
 
     public static final int SERIES_WEIGHT = 2;
 
@@ -25,11 +25,11 @@ public record CompSummary(int count, int observed, BigDecimal median, BigDecimal
         cadPrices.forEach(p -> points.add(new Point(p, BigDecimal.ONE)));
         observations.stream().filter(o -> !o.liveAsk() && o.weight().signum() > 0)
                 .forEach(o -> points.add(new Point(o.normalizedCad(), o.weight())));
-        BigDecimal lowestLiveAsk = observations.stream().filter(Observation::liveAsk).map(Observation::normalizedCad)
-                .min(BigDecimal::compareTo).orElse(null);
+        List<BigDecimal> asks = observations.stream().filter(Observation::liveAsk).map(Observation::normalizedCad).sorted().toList();
+        BigDecimal liveAskCap = asks.size() < 2 ? null : asks.get(1);
         int observed = points.size() - cadPrices.size();
         if (points.isEmpty()) {
-            return new CompSummary(0, 0, null, null, null, null, lowestLiveAsk, cap(seriesMedian, lowestLiveAsk));
+            return new CompSummary(0, 0, null, null, null, null, liveAskCap, cap(seriesMedian, liveAskCap));
         }
         points.sort(Comparator.comparing(Point::cad));
         BigDecimal totalWeight = points.stream().map(Point::weight).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -40,7 +40,7 @@ public record CompSummary(int count, int observed, BigDecimal median, BigDecimal
                 : median.multiply(totalWeight).add(seriesMedian.multiply(BigDecimal.valueOf(SERIES_WEIGHT)))
                 .divide(totalWeight.add(BigDecimal.valueOf(SERIES_WEIGHT)), 2, RoundingMode.HALF_UP);
         return new CompSummary(cadPrices.size(), observed, median, mean, points.getFirst().cad(), points.getLast().cad(),
-                lowestLiveAsk, cap(anchor, lowestLiveAsk));
+                liveAskCap, cap(anchor, liveAskCap));
     }
 
     public static BigDecimal median(List<BigDecimal> values) {
@@ -67,10 +67,10 @@ public record CompSummary(int count, int observed, BigDecimal median, BigDecimal
         return sorted.getLast().cad().setScale(2, RoundingMode.HALF_UP);
     }
 
-    private static BigDecimal cap(BigDecimal anchor, BigDecimal lowestLiveAsk) {
-        if (anchor == null || lowestLiveAsk == null) {
+    private static BigDecimal cap(BigDecimal anchor, BigDecimal liveAskCap) {
+        if (anchor == null || liveAskCap == null) {
             return anchor;
         }
-        return anchor.min(lowestLiveAsk.setScale(2, RoundingMode.HALF_UP));
+        return anchor.min(liveAskCap.setScale(2, RoundingMode.HALF_UP));
     }
 }

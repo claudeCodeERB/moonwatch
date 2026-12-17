@@ -41,18 +41,20 @@ public class CompSummaryTest {
     }
 
     @Test
-    void TC04_observedPricesAndLiveAsk_of_weightsObservationsAndCapsAnchor() {
+    void TC04_observedPricesAndLiveAsks_of_weightsObservationsAndCapsAnchorAtSecondLowestAsk() {
         List<BigDecimal> comps = List.of(new BigDecimal("1000"), new BigDecimal("3000"));
         ObservedComps.Observation sold = observation(ObservedComps.DEALER_SOLD, "2000", "0.75");
-        ObservedComps.Observation ask = observation(ObservedComps.LIVE_ASK, "1500", "0");
+        ObservedComps.Observation cheapest = observation(ObservedComps.LIVE_ASK, "900", "0");
+        ObservedComps.Observation second = observation(ObservedComps.LIVE_ASK, "1500", "0");
 
-        CompSummary uncapped = CompSummary.of(comps, List.of(sold), SERIES);
-        CompSummary capped = CompSummary.of(comps, List.of(sold, ask), SERIES);
+        CompSummary uncapped = CompSummary.of(comps, List.of(sold, cheapest), SERIES);
+        CompSummary capped = CompSummary.of(comps, List.of(sold, second, cheapest), SERIES);
 
         assertEquals(1, uncapped.observed());
         assertEquals(new BigDecimal("2000.00"), uncapped.median());
         assertEquals(new BigDecimal("1915.79"), uncapped.anchor());
-        assertEquals(new BigDecimal("1500"), capped.lowestLiveAsk());
+        assertEquals(null, uncapped.liveAskCap());
+        assertEquals(new BigDecimal("1500"), capped.liveAskCap());
         assertEquals(new BigDecimal("1500.00"), capped.anchor());
     }
 

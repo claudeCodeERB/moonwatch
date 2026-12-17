@@ -71,7 +71,7 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
    condition, impression or the publisher margin again. Dealer "sold" rows are retail prices; a fair auction hammer
    is usually well below them. Dealer "asking" and "delisted" rows are prices other copies were offered at with no
    confirmed sale, so treat them as a ceiling. The anchor already counts the prices moonwatch has observed on other
-   listings, at their weight, and is capped at the lowest normalized live ask, so do not add them in a second time. Read
+   listings, at their weight, and is capped at the second-lowest normalized live ask, so do not add them in a second time. Read
    that table for context: a comparable copy offered now for less than this listing is a strong reason not to call it a
    deal. List the comps.csv row numbers you used, and the listing ids of any observed prices you leaned on. Widen the range and lower confidence when comps are thin or missing.
 8. Choose `verdict`:

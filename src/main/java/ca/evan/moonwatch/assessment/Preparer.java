@@ -356,18 +356,18 @@ public class Preparer {
             md.append("\n## Comp averages in CAD\n\n");
             md.append("Series baseline: the median of every design's median comp is CA$")
                     .append(seriesMedian == null ? "unknown" : seriesMedian.toPlainString()).append(".\n\n");
-            md.append("| design | comps | observed | median | mean | low | high | lowest live ask | anchor |\n|---|---|---|---|---|---|---|---|---|\n");
+            md.append("| design | comps | observed | median | mean | low | high | live ask cap | anchor |\n|---|---|---|---|---|---|---|---|---|\n");
             for (int number : listing.matchedDesigns()) {
                 CompSummary summary = CompSummary.of(cadPrices(compsFor(reference, number, listing)),
                         observed.forDesign(number, listing), seriesMedian);
                 md.append("| %d | %d | %d | %s | %s | %s | %s | %s | %s |\n".formatted(number, summary.count(), summary.observed(),
                         plain(summary.median()), plain(summary.mean()), plain(summary.min()), plain(summary.max()),
-                        plain(summary.lowestLiveAsk()), plain(summary.anchor())));
+                        plain(summary.liveAskCap()), plain(summary.anchor())));
             }
             md.append("\nThe anchor blends the design's median comp with the series baseline, weighted as if the baseline were ")
                     .append(CompSummary.SERIES_WEIGHT).append(" more comps, so a design with one or two comps is pulled toward the series"
                             + " instead of resting on a single sale. Observed prices count at their weight, using normalized prices, and the anchor"
-                            + " never exceeds the lowest normalized live ask. It is a retail level for a very good copy.\n");
+                            + " never exceeds the second-lowest normalized live ask when there are at least two. It is a retail level for a very good copy.\n");
         }
         List<Feedback> feedback = new JsonlStore<>(toolkit.workspace().data("feedback.jsonl"), Feedback.class).readAll();
         if (!feedback.isEmpty()) {

@@ -102,10 +102,12 @@ WordPress dealer with `adapter: rss`.
   | `dealer_sold` | a dealer marked it sold or on hold | 0.75 |
   | `dealer_delisted` | the listing disappeared, sold or withdrawn | 0.5 |
   | `auction_last_bid` | the last bid seen before an auction ended, only when bidding was seen | 0.75 |
-  | `live_ask` | still offered | caps only |
+  | `live_ask` | still offered | caps only, at the second-lowest |
 
   The anchor's median counts observed prices at their weight next to the curated comps (weight 1), and the anchor
-  never exceeds the lowest normalized live ask, since a comparable copy can be bought for that. Weights are set in
+  never exceeds the second-lowest normalized live ask, since a comparable copy can be bought for that. The
+  second-lowest rather than the lowest means one generously assessed cheap copy cannot drag a design down, and a design
+  with a single live ask is not capped. Weights are set in
   `comps.observed-weights`. `reference/comps.csv` stays yours to curate and the toolkit never writes it.
 - `reference/images/NN.jpg`: public-domain scans from Wikimedia Commons, one per design, listed with file page,
   download URL and licence in `reference/images/SOURCES.csv`. All 100 are present.
