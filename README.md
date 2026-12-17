@@ -116,8 +116,10 @@ WordPress dealer with `adapter: rss`.
   `python scripts/fetch_reference_images.py` (needs Pillow; it only downloads missing files). `prepare` copies the
   scans of the matched designs into each
   candidate folder as `reference-NN.jpg`, and the assessor uses them to confirm the design and judge colour loss.
-- `reference/images/sheets/NN.jpg`: full-sheet photos from Egenolf Gallery's sold inventory for the 34 designs with an
-  Egenolf comp, fetched with `python scripts/fetch_egenolf_references.py` and listed in `sheets/SOURCES.csv`. The
+- `reference/images/sheets/NN.jpg`: full-sheet photos from Egenolf Gallery's sold inventory for 85 designs, each
+  checked by eye against the Commons scan, with the page and image URL in `sheets/SOURCES.csv`. Egenolf has no sold
+  copy under a recognisable title for #1, 5, 37, 43, 44, 48, 54, 62, 71, 84, 87, 88, 93, 94 and 99. To restore a
+  missing file, run `python scripts/fetch_egenolf_references.py`, which downloads only the rows in SOURCES.csv. The
   Commons scans are cropped at the border, so these are what the assessor compares margins, proportions and the
   publisher's block against when judging trimming. When a listing is assessed again, `context.md` shows the earlier
   trimmed verdict and the assessor keeps it unless the photos are new or it can name evidence that was missed, since the
