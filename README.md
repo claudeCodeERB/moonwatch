@@ -42,7 +42,7 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
 
    - **Auction day bid guide:** some auction alert emails (Invaluable's) carry no usable price, so those lots can
      never clear the bar. When such a lot is assessed as a genuine Meiji copy (verdict not `pass`, confidence not
-     low, photos not insufficient), the first run on its sale day, normally the 3:47am one, emails an
+     low, photos not insufficient, and no `trimmed` flag at medium or high confidence), the first run on its sale day, normally the 3:47am one, emails an
      `[AUCTION TODAY]` guide instead: the condition-adjusted fair value, the highest hammer price that would still be
      a 1.3 deal (2.0 for owned designs) and the hammer price that lands at fair value, after buyer's premium,
      shipping, duty and HST. The sale day comes from the date shown next to the lot in the email and is treated as

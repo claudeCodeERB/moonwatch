@@ -185,7 +185,18 @@ public class DecideService {
     private static boolean worthBidding(JsonNode record) {
         return !record.path("verdict").asText().equals("pass") && DecisionRules.qualifyingEdition(record)
                 && !record.path("confidence").asText().equals("low")
-                && !record.path("condition").path("photo_quality").asText().equals("insufficient");
+                && !record.path("condition").path("photo_quality").asText().equals("insufficient")
+                && !likelyTrimmed(record);
+    }
+
+    private static boolean likelyTrimmed(JsonNode record) {
+        for (JsonNode flag : record.path("condition").path("flags")) {
+            String confidence = flag.path("confidence").asText();
+            if (flag.path("type").asText().equals("trimmed") && (confidence.equals("high") || confidence.equals("medium"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private BigDecimal maxHammer(Listing listing, SourceConfig source, BigDecimal landedCad) {
