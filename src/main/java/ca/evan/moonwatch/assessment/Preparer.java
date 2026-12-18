@@ -232,16 +232,17 @@ public class Preparer {
     }
 
     public static LandedCost landedCost(Toolkit toolkit, Listing listing, SourceConfig source) {
-        if (listing.price() == null) {
-            return null;
-        }
+        return listing.price() == null ? null : landedCostAt(toolkit, listing, source, listing.price());
+    }
+
+    public static LandedCost landedCostAt(Toolkit toolkit, Listing listing, SourceConfig source, BigDecimal price) {
         LandedCostCalculator calculator = new LandedCostCalculator(toolkit.config().cost(), toolkit.fx());
         Shipping shipping = listing.shipping();
         String country = shipping != null && shipping.fromCountry() != null ? shipping.fromCountry()
                 : source == null ? null : source.country();
         BigDecimal fixedFees = source == null ? BigDecimal.ZERO
                 : toolkit.fx().toCad(new BigDecimal(source.setting("fixed-fees", "0")), source.currency());
-        return calculator.calculate(listing.price(), listing.currency(),
+        return calculator.calculate(price, listing.currency(),
                 source == null ? BigDecimal.ZERO : source.buyersPremiumPct(), country, shipping, fixedFees);
     }
 

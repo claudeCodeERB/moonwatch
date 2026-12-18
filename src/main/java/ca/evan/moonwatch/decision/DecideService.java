@@ -9,9 +9,11 @@ import ca.evan.moonwatch.cost.LandedCost;
 import ca.evan.moonwatch.listing.JsonlStore;
 import ca.evan.moonwatch.listing.Listing;
 import ca.evan.moonwatch.listing.ListingStatus;
+import ca.evan.moonwatch.listing.ListingType;
 import ca.evan.moonwatch.listing.RunState;
 import ca.evan.moonwatch.notify.AlertRenderer;
 import ca.evan.moonwatch.notify.ListingPhoto;
+import ca.evan.moonwatch.notify.Notification;
 import ca.evan.moonwatch.notify.Outbox;
 import ca.evan.moonwatch.notify.OutboxEmail;
 import ca.evan.moonwatch.util.Json;
@@ -21,14 +23,18 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public class DecideService {
 
@@ -99,6 +105,7 @@ public class DecideService {
         }
         assessments.append(newRecords);
         priceDrops(byId, now, result);
+        auctionDay(byId, now, result);
         toolkit.saveListings(new ArrayList<>(byId.values()));
         RunState state = toolkit.runState();
         state.add("assessed", newRecords.size()).add("alerts", result.alerts.size());
@@ -133,6 +140,69 @@ public class DecideService {
                 result.lines.add("ALERTED " + listing.id() + " after price drop, ratio " + evaluation.dealRatio());
             }
         }
+    }
+
+    private void auctionDay(Map<String, Listing> byId, Instant now, Result result) {
+        LocalDate today = now.atZone(toolkit.config().zoneId()).toLocalDate();
+        Set<String> reminded = new HashSet<>();
+        new JsonlStore<>(toolkit.workspace().data("notifications.jsonl"), Notification.class).readAll().stream()
+                .filter(n -> n.kind().equals(AlertRenderer.AUCTION_DAY)).forEach(n -> reminded.addAll(n.listingIds()));
+        Map<String, JsonNode> latest = new LinkedHashMap<>();
+        for (JsonNode record : assessments.readAll()) {
+            latest.put(record.path("listing_id").asText(), record);
+        }
+        for (Listing listing : byId.values()) {
+            JsonNode record = latest.get(listing.id());
+            if (record == null || listing.price() != null || listing.listingType() != ListingType.AUCTION
+                    || listing.auctionEndsAt() == null || !listing.auctionEndsAt().isAfter(now)
+                    || listing.auctionEndsAt().atZone(toolkit.config().zoneId()).toLocalDate().isAfter(today)
+                    || listing.status() != ListingStatus.WATCHED || listing.needsAssessment() || reminded.contains(listing.id())
+                    || !worthBidding(record)) {
+                continue;
+            }
+            boolean groupAlerted = byId.values().stream().anyMatch(o -> !o.id().equals(listing.id())
+                    && o.groupKey().equals(listing.groupKey()) && o.status() == ListingStatus.ALERTED);
+            if (groupAlerted) {
+                continue;
+            }
+            SourceConfig source = source(listing.source());
+            BigDecimal fairMid = rules.adjustedFairMid(record);
+            BigDecimal bar = rules.alertBar(record, toolkit.reference().owned());
+            BigDecimal fairBid = maxHammer(listing, source, fairMid);
+            if (fairBid == null) {
+                continue;
+            }
+            BigDecimal dealBid = maxHammer(listing, source, fairMid.divide(bar, 2, RoundingMode.HALF_UP));
+            OutboxEmail email = renderer.renderAuctionDay(listing, source == null ? listing.source() : source.name(), record,
+                    fairMid, bar, dealBid, fairBid, Preparer.landedCostAt(toolkit, listing, source, fairBid),
+                    ListingPhoto.attach(toolkit, listing));
+            result.alerts.add(Outbox.write(toolkit.workspace().work("outbox"), email).toString());
+            result.lines.add("AUCTION_DAY " + listing.id() + " fair bid " + fairBid + " " + listing.currency()
+                    + ", deal bid " + (dealBid == null ? "none" : dealBid));
+        }
+    }
+
+    private static boolean worthBidding(JsonNode record) {
+        return !record.path("verdict").asText().equals("pass") && DecisionRules.qualifyingEdition(record)
+                && !record.path("confidence").asText().equals("low")
+                && !record.path("condition").path("photo_quality").asText().equals("insufficient");
+    }
+
+    private BigDecimal maxHammer(Listing listing, SourceConfig source, BigDecimal landedCad) {
+        long low = 0;
+        if (Preparer.landedCostAt(toolkit, listing, source, BigDecimal.ZERO).totalCad().compareTo(landedCad) > 0) {
+            return null;
+        }
+        long high = landedCad.divide(toolkit.fx().toCad(BigDecimal.ONE, listing.currency()), 0, RoundingMode.UP).longValue() + 1;
+        while (high - low > 1) {
+            long mid = (low + high) / 2;
+            if (Preparer.landedCostAt(toolkit, listing, source, BigDecimal.valueOf(mid)).totalCad().compareTo(landedCad) <= 0) {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        return BigDecimal.valueOf(low);
     }
 
     private String alert(Listing listing, SourceConfig source, JsonNode assessment, LandedCost cost,

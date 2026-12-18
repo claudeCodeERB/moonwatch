@@ -92,7 +92,7 @@ class EmailAlertParserTest {
     }
 
     @Test
-    void TC06_invaluableAlertWithTrackedLinks_parse_readsLotUrlFromTitleAndLeavesPlaceholderEstimateOut() throws Exception {
+    void TC06_invaluableAlertWithTrackedLinks_parse_readsLotUrlFromTitleSaleDayAndLeavesPlaceholderEstimateOut() throws Exception {
         List<RawListing> listings = parse(email("email/invaluable-tracked-alert-sample.json"));
 
         assertEquals(2, listings.size());
@@ -102,6 +102,7 @@ class EmailAlertParserTest {
                 lot.url());
         assertEquals("Tsukioka Yoshitoshi 1839 1892 Tsunenobu and t...", lot.title());
         assertEquals(null, lot.price());
+        assertEquals(Instant.parse("2026-12-20T04:59:00Z"), lot.auctionEndsAt());
         assertTrue(lot.description().contains("Clars Auctions"));
         assertEquals("https://image.invaluable.com/housePhotos/clars/71/824071/H0054-L3delf8rkUgt6n.jpg", lot.imageUrls().getFirst());
     }

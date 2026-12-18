@@ -34,7 +34,7 @@ public class DecisionRules {
         boolean qualifying = QUALIFYING_EDITIONS.contains(edition);
         boolean trustworthy = !confidence.equals("low") && !photos.equals("insufficient");
         boolean alreadyOwned = ownsEveryDesign(assessment, owned);
-        BigDecimal bar = alreadyOwned ? config.ownedAlertRatio() : config.alertRatio();
+        BigDecimal bar = alertBar(assessment, owned);
         boolean clearsBar = ratio.compareTo(bar) >= 0;
         if (verdict.equals("alert") && trustworthy && qualifying && clearsBar) {
             return new Evaluation(ratio, fairMid, ListingStatus.ALERTED, alreadyOwned ? "exceptional deal on an owned design" : "strong deal");
@@ -43,7 +43,11 @@ public class DecisionRules {
         return new Evaluation(ratio, fairMid, fallback, rule);
     }
 
-    BigDecimal adjustedFairMid(JsonNode assessment) {
+    public BigDecimal alertBar(JsonNode assessment, Set<Integer> owned) {
+        return ownsEveryDesign(assessment, owned) ? config.ownedAlertRatio() : config.alertRatio();
+    }
+
+    public BigDecimal adjustedFairMid(JsonNode assessment) {
         JsonNode valuation = assessment.path("valuation");
         BigDecimal mid = valuation.path("fair_hammer_low_cad").decimalValue()
                 .add(valuation.path("fair_hammer_high_cad").decimalValue())

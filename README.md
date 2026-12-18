@@ -40,6 +40,14 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
 
    Each alert attaches the listing's first photo at full size, shown inline in the email.
 
+   - **Auction day bid guide:** some auction alert emails (Invaluable's) carry no usable price, so those lots can
+     never clear the bar. When such a lot is assessed as a genuine Meiji copy (verdict not `pass`, confidence not
+     low, photos not insufficient), the first run on its sale day, normally the 3:47am one, emails an
+     `[AUCTION TODAY]` guide instead: the condition-adjusted fair value, the highest hammer price that would still be
+     a 1.3 deal (2.0 for owned designs) and the hammer price that lands at fair value, after buyer's premium,
+     shipping, duty and HST. The sale day comes from the date shown next to the lot in the email and is treated as
+     ending at 23:59 US Eastern. Each lot gets one guide, recorded as `AUCTION_DAY` in `data/notifications.jsonl`.
+
 Everything else is recorded as WATCHED or PASSED with no email. A weekly newsletter goes out on the first run
 after Saturday 03:00, normally the 3:47am run (`digest` in `config/moonwatch.yaml`): the 5 open listings with the highest value factor
 (condition-adjusted fair midpoint divided by landed cost), each with its photo, price, edition, condition and

@@ -7,21 +7,33 @@ import org.jsoup.nodes.Element;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Month;
+import java.time.MonthDay;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public record EmailAlertParser(String sourceCode, String senderDomain, Pattern itemLink, String itemUrlTemplate,
-                               String defaultCurrency, ListingType listingType) implements AlertParser {
+                               String defaultCurrency, ListingType listingType, boolean datedLots) implements AlertParser {
 
     private static final Pattern CALL_TO_ACTION = Pattern.compile(
             "(?i)(bid now|view|view item|view lot|view all.*|see more|see details|see the current bid|watch|shop now|buy it now|more info)");
     private static final Pattern GENERIC_TITLE = Pattern.compile("(?i)(item|lot|image|photo)");
+    private static final Pattern LOT_DAY = Pattern.compile(
+            "\\b(January|February|March|April|May|June|July|August|September|October|November|December)\\s+(\\d{1,2})\\b");
+    private static final ZoneId SALE_ZONE = ZoneId.of("America/New_York");
     private static final Pattern LOT_SLUG_SUFFIX = Pattern.compile("-\\d+-c-[A-Za-z0-9]+$");
     private static final Pattern TRACKING_PAYLOAD = Pattern.compile("[?&]p=([A-Za-z0-9_+/=-]{20,})");
 
@@ -31,13 +43,13 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
     public static List<AlertParser> defaults() {
         return List.of(new BuyeeAlertParser(),
                 new EmailAlertParser("ebay-alerts", "ebay.", Pattern.compile("ebay\\.[a-z.]+/itm/(?:[^/?\"]+/)?(\\d{9,})"),
-                        "https://www.ebay.com/itm/%s", "USD", ListingType.FIXED_PRICE),
+                        "https://www.ebay.com/itm/%s", "USD", ListingType.FIXED_PRICE, false),
                 new EmailAlertParser("liveauctioneers-alerts", "liveauctioneers.com",
                         Pattern.compile("liveauctioneers\\.com/item/(\\d+)"),
-                        "https://www.liveauctioneers.com/item/%s", "USD", ListingType.AUCTION),
+                        "https://www.liveauctioneers.com/item/%s", "USD", ListingType.AUCTION, false),
                 new EmailAlertParser("invaluable-alerts", "invaluable.com",
                         Pattern.compile("invaluable\\.com/auction-lot/([A-Za-z0-9-]+)"),
-                        "https://www.invaluable.com/auction-lot/%s", "USD", ListingType.AUCTION));
+                        "https://www.invaluable.com/auction-lot/%s", "USD", ListingType.AUCTION, true));
     }
 
     @Override
@@ -48,10 +60,35 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
     @Override
     public List<RawListing> parse(AlertEmail email) {
         String body = email.body() == null ? "" : email.body();
-        return body.contains("<") ? parseHtml(body) : parseText(body);
+        return body.contains("<") ? parseHtml(body, sentOn(email.date())) : parseText(body);
     }
 
-    private List<RawListing> parseHtml(String html) {
+    private static LocalDate sentOn(String date) {
+        try {
+            return date == null ? null : OffsetDateTime.parse(date).atZoneSameInstant(SALE_ZONE).toLocalDate();
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    static Instant saleDayEnd(String text, LocalDate sentOn) {
+        Matcher matcher = LOT_DAY.matcher(text);
+        if (sentOn == null || !matcher.find()) {
+            return null;
+        }
+        try {
+            LocalDate day = MonthDay.of(Month.valueOf(matcher.group(1).toUpperCase(Locale.ROOT)),
+                    Integer.parseInt(matcher.group(2))).atYear(sentOn.getYear());
+            if (day.isBefore(sentOn.minusDays(7))) {
+                day = day.plusYears(1);
+            }
+            return day.atTime(23, 59).atZone(SALE_ZONE).toInstant();
+        } catch (DateTimeException e) {
+            return null;
+        }
+    }
+
+    private List<RawListing> parseHtml(String html, LocalDate sentOn) {
         Map<String, RawListing> byId = new LinkedHashMap<>();
         for (Element link : Jsoup.parse(html).select("a[href]")) {
             Matcher matcher = itemLink.matcher(target(link));
@@ -86,7 +123,7 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
             }
             Money price = money.orElse(existing == null || existing.price() == null ? null
                     : new Money(existing.price(), existing.currency()));
-            byId.put(id, listing(id, title, context, price, images));
+            byId.put(id, listing(id, title, context, price, images, datedLots ? saleDayEnd(context, sentOn) : null));
         }
         byId.values().removeIf(l -> l.title().isBlank() || GENERIC_TITLE.matcher(l.title()).matches());
         return new ArrayList<>(byId.values());
@@ -157,18 +194,18 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
             }
             title = title.isEmpty() ? fallback : title;
             String window = String.join(" ", java.util.Arrays.copyOfRange(lines, Math.max(0, i - 3), Math.min(lines.length, i + 3)));
-            byId.putIfAbsent(matcher.group(1), listing(matcher.group(1), title, window, money(window).orElse(null), List.of()));
+            byId.putIfAbsent(matcher.group(1), listing(matcher.group(1), title, window, money(window).orElse(null), List.of(), null));
         }
         byId.values().removeIf(l -> l.title().isBlank());
         return new ArrayList<>(byId.values());
     }
 
-    private RawListing listing(String id, String title, String context, Money money, List<String> images) {
+    private RawListing listing(String id, String title, String context, Money money, List<String> images, Instant endsAt) {
         ListingType type = listingType == ListingType.FIXED_PRICE && context.toLowerCase().matches(".*\\bbids?\\b.*")
                 ? ListingType.AUCTION : listingType;
         return new RawListing(sourceCode, id, itemUrlTemplate.formatted(id), title.strip(), Text.truncate(context, 1000),
                 money == null ? null : money.amount(), money == null ? defaultCurrency : money.currency(), type,
-                null, null, null, true, images);
+                endsAt, null, null, true, images);
     }
 
     Optional<Money> money(String text) {

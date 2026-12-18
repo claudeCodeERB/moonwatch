@@ -3,6 +3,7 @@ package ca.evan.moonwatch.notify;
 import ca.evan.moonwatch.cost.LandedCost;
 import ca.evan.moonwatch.decision.DecisionRules;
 import ca.evan.moonwatch.listing.Listing;
+import ca.evan.moonwatch.source.Text;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ import java.util.Locale;
 
 public class AlertRenderer {
 
+    public static final String AUCTION_DAY = "AUCTION_DAY";
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 
     private final String to;
@@ -89,6 +91,46 @@ public class AlertRenderer {
         lines.add("Reply with \"good\" or \"bad\" on the first line (plus an optional note) to tune future alerts.");
         String text = String.join("\n", lines);
         return new OutboxEmail("ALERT", to, subject.toString(), text, html(lines, listing, photo), List.of(listing.id()),
+                photo == null ? List.of() : List.of(photo));
+    }
+
+    public OutboxEmail renderAuctionDay(Listing listing, String sourceName, JsonNode assessment, BigDecimal fairMid,
+                                        BigDecimal bar, BigDecimal dealBid, BigDecimal fairBid, LandedCost fairCost,
+                                        OutboxEmail.Attachment photo) {
+        JsonNode valuation = assessment.path("valuation");
+        String design = designLabel(assessment);
+        String currency = listing.currency();
+        String day = DAY.format(listing.auctionEndsAt().atZone(zone));
+        String subject = "[AUCTION TODAY] " + prefix + " " + design + " · fair CA$" + money(fairMid) + " landed · "
+                + (dealBid == null ? "no " + bar + "x deal possible" : "bid up to " + currency + " " + money(dealBid) + " for a " + bar + "x deal");
+        List<String> lines = new ArrayList<>();
+        lines.add("This lot sells today (" + day + ") and moonwatch has no price for it, so this is a bid guide, not a deal alert.");
+        lines.add("Fair value for this copy: CA$" + money(fairMid) + " landed (CA$" + money(valuation.path("fair_hammer_low_cad").decimalValue())
+                + " to " + money(valuation.path("fair_hammer_high_cad").decimalValue()) + " for a very good copy, adjusted for the condition below).");
+        lines.add(dealBid == null
+                ? "No hammer price reaches a " + bar + "x deal once premium, shipping, duty and HST are added."
+                : "Bid up to " + currency + " " + money(dealBid) + " (hammer) for a " + bar + "x deal.");
+        lines.add("A hammer of " + currency + " " + money(fairBid) + " lands at fair value: " + fairCost.describe() + ".");
+        lines.add("Listing: " + listing.url());
+        lines.add("Source: " + sourceName + ". From the email: " + Text.truncate(listing.description() == null ? "" : listing.description(), 200));
+        lines.add("");
+        lines.add("Summary: " + assessment.path("summary").asText());
+        lines.add("Edition: " + assessment.path("edition").path("assessment").asText() + " ("
+                + assessment.path("edition").path("confidence").asText() + " confidence)" + marginNote(assessment));
+        lines.add("Impression: " + impressionNote(assessment));
+        lines.add("Condition: " + assessment.path("condition").path("overall").asText() + ", photos "
+                + assessment.path("condition").path("photo_quality").asText());
+        for (JsonNode flag : assessment.path("condition").path("flags")) {
+            lines.add("  - " + flag.path("type").asText() + " (" + flag.path("severity").asText() + "): " + flag.path("evidence").asText());
+        }
+        lines.add("Valuation: " + valuation.path("reasoning").asText());
+        lines.add("");
+        lines.add("Photos:");
+        listing.imageUrls().stream().limit(6).forEach(u -> lines.add("  " + u));
+        lines.add("");
+        lines.add("Photo analysis is triage, not authentication: ask the auction house for a condition report before bidding.");
+        String text = String.join("\n", lines);
+        return new OutboxEmail(AUCTION_DAY, to, subject, text, html(lines, listing, photo), List.of(listing.id()),
                 photo == null ? List.of() : List.of(photo));
     }
 

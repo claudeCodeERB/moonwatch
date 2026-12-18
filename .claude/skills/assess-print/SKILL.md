@@ -87,6 +87,8 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
      fair value. It must be worth interrupting the owner's day. Prefer false negatives.
    - `watch`: interesting but not clearly a deal, or the photos are too poor to tell.
    - `pass`: reproduction, reprint priced as an original, poor condition, or simply fairly priced or expensive.
+   - With no price (an auction whose email gave no estimate), judge the copy alone: `watch` for a genuine Meiji copy
+     worth bidding on, `pass` otherwise. On the sale day the toolkit emails the owner a fair price and a maximum bid.
 9. Translate any non-English listing text into `translated_text`, else `null`.
 10. Write `assessment.json` in the folder, matching `schema/assessment.schema.json` exactly: no extra fields,
    `summary` at most 3 sentences, and `questions_for_seller` with what to ask before buying.
