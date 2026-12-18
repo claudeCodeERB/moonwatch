@@ -29,18 +29,19 @@ class DecideServiceTest {
     Path dir;
 
     @Test
-    void TC01_pricelessAuctionsAssessedGenuine_decideOnSaleDay_writesOneBidGuideForTodaysUntrimmedGenuineLotOnly() throws Exception {
+    void TC01_pricelessAuctionsAssessedGenuine_decideOnSaleDay_writesOneBidGuideForTodaysUntrimmedGenuineLotWithVisibleMarksOnly() throws Exception {
         Workspace workspace = TestSupport.workspace(dir);
         Toolkit toolkit = TestSupport.toolkit(workspace, TestSupport.NOW, new TestSupport.Images());
         Instant endOfToday = Instant.parse("2026-12-14T04:59:00Z");
         Listing today = listing("today", endOfToday);
         toolkit.saveListings(List.of(today, listing("tomorrow", endOfToday.plusSeconds(86_400)), listing("reprint", endOfToday),
-                listing("trimmed", endOfToday)));
+                listing("trimmed", endOfToday), listing("hidden", endOfToday)));
         Files.createDirectories(workspace.data("assessments.jsonl").getParent());
         Files.write(workspace.data("assessments.jsonl"), List.of(record("today", "watch", "original_meiji"),
                 record("tomorrow", "watch", "original_meiji"), record("reprint", "pass", "reproduction"),
                 record("trimmed", "watch", "original_meiji").replace("\"flags\":[]",
-                        "\"flags\":[{\"type\":\"trimmed\",\"severity\":\"moderate\",\"evidence\":\"Narrow margins\",\"confidence\":\"medium\"}]")));
+                        "\"flags\":[{\"type\":\"trimmed\",\"severity\":\"moderate\",\"evidence\":\"Narrow margins\",\"confidence\":\"medium\"}]"),
+                record("hidden", "watch", "original_meiji").replace("\"publisher_margin\":\"present\"", "\"publisher_margin\":\"hidden\"")));
 
         DecideService.Result first = new DecideService(toolkit).decide();
 
