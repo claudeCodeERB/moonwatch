@@ -4,12 +4,12 @@ Use these grades for `condition.overall`. Grade from what the photos show; when 
 
 - **excellent**: strong colour with no visible fading, full margins, no backing, no holes, stains or tears.
   Only light handling.
-- **very_good**: good colour, perhaps slight toning or a small soft fold or two; margins mostly intact; no repairs
-  visible in the image.
+- **very_good**: good colour, perhaps slight toning, a small soft fold or two, or light album backing; margins mostly
+  intact; no repairs visible in the image.
 - **good**: some fading or toning, minor soiling, small wormholes or binding holes in the margin, light creases,
   or slightly trimmed margins.
-- **fair**: obvious fading, staining, creases or wormholes into the image, trimming into the border, backing, or
-  visible repairs.
+- **fair**: obvious fading, staining, creases or wormholes into the image, trimming into the border, heavy or full
+  backing, or visible repairs.
 - **poor**: heavy damage: tears or losses in the image, extensive repairs, heavy staining, or severe fading.
 - **unknown**: the photos do not show enough to grade.
 
