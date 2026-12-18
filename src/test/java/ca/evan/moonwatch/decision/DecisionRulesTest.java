@@ -144,4 +144,22 @@ public class DecisionRulesTest {
         assertEquals(new BigDecimal("600.00"), rules.adjustedFairMid(medium));
         assertEquals(new BigDecimal("800.00"), rules.adjustedFairMid(low));
     }
+
+    @Test
+    void TC11_strongDealWithMarksAbsentHiddenOrFramed_evaluate_alertsOnlyTheFramedOne() {
+        DecisionRules.Evaluation[] evaluations = new DecisionRules.Evaluation[3];
+        String[] margins = {"absent", "hidden", "framed"};
+        for (int i = 0; i < margins.length; i++) {
+            ObjectNode assessment = assessment("alert", "original_meiji", 2000, 2000);
+            ((ObjectNode) assessment.path("edition")).put("publisher_margin", margins[i]);
+            evaluations[i] = rules.evaluate(assessment, landed("500"), Set.of());
+        }
+
+        assertEquals(ListingStatus.WATCHED, evaluations[0].decision());
+        assertEquals("publisher's marks not visible", evaluations[0].rule());
+        assertEquals(ListingStatus.WATCHED, evaluations[1].decision());
+        assertEquals("publisher's marks not visible", evaluations[1].rule());
+        assertEquals(ListingStatus.ALERTED, evaluations[2].decision());
+        assertEquals(new BigDecimal("2.800"), evaluations[2].dealRatio());
+    }
 }

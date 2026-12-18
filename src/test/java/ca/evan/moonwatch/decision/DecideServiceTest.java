@@ -18,7 +18,9 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,24 +31,31 @@ class DecideServiceTest {
     Path dir;
 
     @Test
-    void TC01_pricelessAuctionsAssessedGenuine_decideOnSaleDay_writesOneBidGuideForTodaysUntrimmedGenuineLotWithVisibleMarksOnly() throws Exception {
+    void TC01_pricelessAuctionsAssessedGenuine_decideOnSaleDay_writesBidGuidesOnlyForTodaysUntrimmedGenuineLotsWithVisibleOrFramedMarks() throws Exception {
         Workspace workspace = TestSupport.workspace(dir);
         Toolkit toolkit = TestSupport.toolkit(workspace, TestSupport.NOW, new TestSupport.Images());
         Instant endOfToday = Instant.parse("2026-12-14T04:59:00Z");
         Listing today = listing("today", endOfToday);
         toolkit.saveListings(List.of(today, listing("tomorrow", endOfToday.plusSeconds(86_400)), listing("reprint", endOfToday),
-                listing("trimmed", endOfToday), listing("hidden", endOfToday)));
+                listing("trimmed", endOfToday), listing("hidden", endOfToday),
+                listing("framed", endOfToday)));
         Files.createDirectories(workspace.data("assessments.jsonl").getParent());
         Files.write(workspace.data("assessments.jsonl"), List.of(record("today", "watch", "original_meiji"),
                 record("tomorrow", "watch", "original_meiji"), record("reprint", "pass", "reproduction"),
                 record("trimmed", "watch", "original_meiji").replace("\"flags\":[]",
                         "\"flags\":[{\"type\":\"trimmed\",\"severity\":\"moderate\",\"evidence\":\"Narrow margins\",\"confidence\":\"medium\"}]"),
-                record("hidden", "watch", "original_meiji").replace("\"publisher_margin\":\"present\"", "\"publisher_margin\":\"hidden\"")));
+                record("hidden", "watch", "original_meiji").replace("\"publisher_margin\":\"present\"", "\"publisher_margin\":\"hidden\""),
+                record("framed", "watch", "original_meiji").replace("\"publisher_margin\":\"present\"", "\"publisher_margin\":\"framed\"")));
 
         DecideService.Result first = new DecideService(toolkit).decide();
 
-        assertEquals(1, first.alerts.size());
-        OutboxEmail email = Json.MAPPER.readValue(Path.of(first.alerts.getFirst()).toFile(), OutboxEmail.class);
+        assertEquals(2, first.alerts.size());
+        Map<String, OutboxEmail> byListing = new HashMap<>();
+        for (String file : first.alerts) {
+            OutboxEmail written = Json.MAPPER.readValue(Path.of(file).toFile(), OutboxEmail.class);
+            byListing.put(written.listingIds().getFirst(), written);
+        }
+        OutboxEmail email = byListing.get("invaluable-alerts:today");
         assertEquals("AUCTION_DAY", email.kind());
         assertEquals(List.of("invaluable-alerts:today"), email.listingIds());
         assertTrue(email.subject().startsWith("[AUCTION TODAY] [Moon] #14 Tsunenobu · fair CA$1,800 landed · bid up to USD "), email.subject());
@@ -55,8 +64,13 @@ class DecideServiceTest {
         assertTrue(Preparer.landedCostAt(toolkit, today, workspace.source("invaluable-alerts"), dealBid).totalCad().compareTo(dealLanded) <= 0);
         assertTrue(Preparer.landedCostAt(toolkit, today, workspace.source("invaluable-alerts"), dealBid.add(BigDecimal.ONE)).totalCad().compareTo(dealLanded) > 0);
 
+        OutboxEmail framed = byListing.get("invaluable-alerts:framed");
+        assertTrue(framed.subject().startsWith("[AUCTION TODAY] [FRAMED] [Moon] #14"), framed.subject());
+        assertTrue(framed.bodyText().startsWith("Publisher's marks are under the frame: ask the auction house to check under the mat"));
+        assertTrue(framed.subject().contains("fair CA$1,260 landed"), framed.subject());
+
         new JsonlStore<>(workspace.data("notifications.jsonl"), Notification.class)
-                .append(List.of(new Notification("AUCTION_DAY", email.listingIds(), "m1", "t1", TestSupport.NOW)));
+                .append(List.of(new Notification("AUCTION_DAY", List.of("invaluable-alerts:today", "invaluable-alerts:framed"), "m1", "t1", TestSupport.NOW)));
         assertEquals(0, new DecideService(toolkit).decide().alerts.size());
     }
 

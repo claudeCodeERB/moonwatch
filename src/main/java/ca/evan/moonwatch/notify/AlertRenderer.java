@@ -47,12 +47,16 @@ public class AlertRenderer {
         if (evaluation.rule().equals("price drop")) {
             subject.append("[PRICE DROP] ");
         }
+        if (DecisionRules.framed(assessment)) {
+            subject.append("[FRAMED] ");
+        }
         subject.append(prefix).append(' ').append(design).append(" · CA$").append(money(cost.totalCad()))
                 .append(" landed vs ").append(fair);
         if (listing.auctionEndsAt() != null) {
             subject.append(" · ends ").append(DAY.format(listing.auctionEndsAt().atZone(zone)));
         }
         List<String> lines = new ArrayList<>();
+        framedWarning(assessment, lines, "seller");
         lines.add("Why: " + evaluation.rule() + ", deal ratio " + evaluation.dealRatio() + " (condition-adjusted fair midpoint CA$"
                 + money(evaluation.fairMidAdjustedCad()) + " / landed CA$" + money(cost.totalCad()) + ")");
         lines.add("Listing: " + listing.url());
@@ -101,9 +105,10 @@ public class AlertRenderer {
         String design = designLabel(assessment);
         String currency = listing.currency();
         String day = DAY.format(listing.auctionEndsAt().atZone(zone));
-        String subject = "[AUCTION TODAY] " + prefix + " " + design + " · fair CA$" + money(fairMid) + " landed · "
+        String subject = "[AUCTION TODAY] " + (DecisionRules.framed(assessment) ? "[FRAMED] " : "") + prefix + " " + design + " · fair CA$" + money(fairMid) + " landed · "
                 + (dealBid == null ? "no " + bar + "x deal possible" : "bid up to " + currency + " " + money(dealBid) + " for a " + bar + "x deal");
         List<String> lines = new ArrayList<>();
+        framedWarning(assessment, lines, "auction house");
         lines.add("This lot sells today (" + day + ") and moonwatch has no price for it, so this is a bid guide, not a deal alert.");
         lines.add("Fair value for this copy: CA$" + money(fairMid) + " landed (CA$" + money(valuation.path("fair_hammer_low_cad").decimalValue())
                 + " to " + money(valuation.path("fair_hammer_high_cad").decimalValue()) + " for a very good copy, adjusted for the condition below).");
@@ -150,11 +155,20 @@ public class AlertRenderer {
         return html.append("</div>").toString();
     }
 
+    private static void framedWarning(JsonNode assessment, List<String> lines, String who) {
+        if (DecisionRules.framed(assessment)) {
+            lines.add("Publisher's marks are under the frame: ask the " + who + " to check under the mat before buying. Valued at "
+                    + "the framed factor until the marks are confirmed.");
+            lines.add("");
+        }
+    }
+
     static String marginNote(JsonNode assessment) {
         return switch (assessment.path("edition").path("publisher_margin").asText("")) {
             case "present" -> ", publisher marks in the left margin";
             case "absent" -> ", NO publisher marks in the left margin (trimmed or a later edition)";
-            case "hidden" -> ", left margin not visible (framed or not photographed)";
+            case "framed" -> ", publisher marks covered by the frame or mat";
+            case "hidden" -> ", left margin not shown in the photos";
             default -> "";
         };
     }

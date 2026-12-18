@@ -25,7 +25,7 @@
       "required": ["assessment", "publisher_margin", "evidence", "confidence"],
       "properties": {
         "assessment": { "enum": ["original_meiji", "later_meiji_printing", "taisho_showa_reprint", "modern_reproduction", "unknown"] },
-        "publisher_margin": { "enum": ["present", "absent", "hidden"] },
+        "publisher_margin": { "enum": ["present", "framed", "hidden", "absent"] },
         "evidence": { "type": "array", "items": { "type": "string" } },
         "confidence": { "enum": ["high", "medium", "low"] }
       }

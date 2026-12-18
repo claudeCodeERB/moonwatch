@@ -12,6 +12,7 @@ import java.util.Set;
 public class DecisionRules {
 
     private static final Set<String> QUALIFYING_EDITIONS = Set.of("original_meiji", "later_meiji_printing");
+    private static final Set<String> MARKS_CONFIRMABLE = Set.of("present", "framed");
 
     private final AppConfig.Decision config;
 
@@ -36,10 +37,11 @@ public class DecisionRules {
         boolean alreadyOwned = ownsEveryDesign(assessment, owned);
         BigDecimal bar = alertBar(assessment, owned);
         boolean clearsBar = ratio.compareTo(bar) >= 0;
-        if (verdict.equals("alert") && trustworthy && qualifying && clearsBar) {
+        if (verdict.equals("alert") && trustworthy && qualifying && clearsBar && marksConfirmable(assessment)) {
             return new Evaluation(ratio, fairMid, ListingStatus.ALERTED, alreadyOwned ? "exceptional deal on an owned design" : "strong deal");
         }
-        String rule = clearsBar ? "near miss" : alreadyOwned ? "owned design, below the owned bar" : "below threshold";
+        String rule = clearsBar && !marksConfirmable(assessment) ? "publisher's marks not visible"
+                : clearsBar ? "near miss" : alreadyOwned ? "owned design, below the owned bar" : "below threshold";
         return new Evaluation(ratio, fairMid, fallback, rule);
     }
 
@@ -70,6 +72,14 @@ public class DecisionRules {
             return "strong";
         }
         return impression;
+    }
+
+    public static boolean marksConfirmable(JsonNode assessment) {
+        return MARKS_CONFIRMABLE.contains(assessment.path("edition").path("publisher_margin").asText("present"));
+    }
+
+    public static boolean framed(JsonNode assessment) {
+        return assessment.path("edition").path("publisher_margin").asText().equals("framed");
     }
 
     public static boolean qualifyingEdition(JsonNode assessment) {

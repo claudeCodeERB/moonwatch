@@ -26,8 +26,11 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
      is an exceptional deal.
    - **Price drop:** a watched listing whose new price lifts it over the bar that applies to it.
    - **Publisher marks:** the assessor reports whether the publisher's marks in the left margin are `present`,
-     `absent` (trimmed off or never printed) or `hidden` (framed or not photographed). Fair value is multiplied by
-     `decision.publisher-margin-factors` (1.0, 0.5 and 0.7), so a print without visible marks rarely alerts.
+     `framed` (a visible frame or mat covers the margin), `hidden` (the photos stop short of the margin) or `absent`
+     (trimmed off or never printed). A listing with `absent` or `hidden` marks never alerts. A `framed` one can, with
+     `[FRAMED]` in the subject and a warning to have the marks checked under the mat. Fair value is multiplied by
+     `decision.publisher-margin-factors` (1.0 present, 0.7 framed, 0.7 hidden, 0.5 absent), which still applies to
+     the newsletter's value factor.
    - **Trimmed:** each `trimmed` condition flag multiplies fair value by `decision.trimmed-factors` (0.6 at high or
      medium confidence, 0.8 at low), on top of the condition and publisher-margin factors. A trimmed print with no
      publisher marks ends up at 0.6 x 0.5 = 0.3 of its fair value, so it practically never alerts.
@@ -42,7 +45,7 @@ exact run procedure is in [CLAUDE.md](CLAUDE.md).
 
    - **Auction day bid guide:** some auction alert emails (Invaluable's) carry no usable price, so those lots can
      never clear the bar. When such a lot is assessed as a genuine Meiji copy (verdict not `pass`, confidence not
-     low, photos not insufficient, publisher's marks `present` in the left margin, and no `trimmed` flag at medium or high confidence), the first run on its sale day, normally the 3:47am one, emails an
+     low, photos not insufficient, publisher's marks `present` or `framed`, and no `trimmed` flag at medium or high confidence), the first run on its sale day, normally the 3:47am one, emails an
      `[AUCTION TODAY]` guide instead: the condition-adjusted fair value, the highest hammer price that would still be
      a 1.3 deal (2.0 for owned designs) and the hammer price that lands at fair value, after buyer's premium,
      shipping, duty and HST. The sale day comes from the date shown next to the lot in the email and is treated as

@@ -33,9 +33,15 @@ Read `reference/edition-notes.md`, `reference/condition-rubric.md` and `referenc
    Set `edition.publisher_margin` to:
    - `present` when you can see the marks in the left margin, and say so in `evidence`.
    - `absent` when the left margin is visible but has no marks: the sheet has been trimmed or the marks were never
-     printed, as on many reprints. Also add a `trimmed` flag when the margin looks cut, and say what you saw.
-   - `hidden` when you cannot see the left margin: the print is framed or matted over it, or no photo shows it.
-     Ask the seller for an unframed photo of the left margin.
+     printed, as on many reprints. Also add a `trimmed` flag when the margin looks cut, and say what you saw. If the
+     sheet's left edge is visible against the background, the margin is visible: the answer is `present` or
+     `absent`, never `hidden`. Compare the sheet's proportions and margin widths with the full-sheet reference; a
+     narrower sheet with no marks is `absent`.
+   - `framed` when a frame, mat or window mount you can see in the photos covers the left margin. Name the frame or
+     mat in `evidence` and ask the seller to check under the mat.
+   - `hidden` when the photos stop short of the left margin with no frame or mat covering it, for example a photo
+     cropped to the image. Ask the seller for a photo of the full sheet.
+   Only `present` and `framed` can lead to an email; `absent` and `hidden` never do.
    Do not discount the fair value yourself for this: the toolkit applies `publisher-margin-factors` from the config,
    and a print without visible marks is much less desirable.
    When `context.md` has a "Seller's listing details" section, use it: the condition text, item specifics, returns

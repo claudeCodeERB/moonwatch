@@ -186,7 +186,7 @@ public class DecideService {
         return !record.path("verdict").asText().equals("pass") && DecisionRules.qualifyingEdition(record)
                 && !record.path("confidence").asText().equals("low")
                 && !record.path("condition").path("photo_quality").asText().equals("insufficient")
-                && record.path("edition").path("publisher_margin").asText().equals("present")
+                && DecisionRules.marksConfirmable(record)
                 && !likelyTrimmed(record);
     }
 
