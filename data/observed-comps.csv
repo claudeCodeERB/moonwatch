@@ -13,11 +13,11 @@ stevenson_no,kind,observed_on,source,listing_id,price_cad,quality,quality_factor
 18,live_ask,2026-12-13,ebay,ebay:v1|820317078474|0,1012.39,fair average margin present,0.560,1807.84,0,https://www.ebay.com/itm/820317078474
 20,live_ask,2026-12-13,ronin,ronin:JPR-213497,2563.02,good average margin present,0.720,3559.75,0,https://www.roningallery.com/Suzaku-Gate-Moon-Hakuga-Sanmi_3
 20,live_ask,2026-12-13,scholten,scholten:4734,3132.58,very_good strong margin present,1.000,3132.58,0,https://www.scholten-japanese-art.com/printsV/4734
-21,live_ask,2026-12-13,ebay,ebay:v1|920208480772|0,3132.58,very_good strong margin present,1.000,3132.58,0,https://www.ebay.com/itm/920208480772
+21,live_ask,2026-12-13,ebay,ebay:v1|920208480772|0,3118.51,very_good strong margin present,1.000,3118.51,0,https://www.ebay.com/itm/920208480772
 22,live_ask,2026-12-13,ebay,ebay:v1|394394481213|0,1664.54,fair average margin present,0.560,2972.39,0,https://www.ebay.com/itm/394394481213
 24,live_ask,2026-12-13,scholten,scholten:4731,1993.46,very_good strong margin present,1.000,1993.46,0,https://www.scholten-japanese-art.com/printsV/4731
 26,live_ask,2026-12-13,ebay,ebay:v1|406890919636|0,5396.57,good strong margin present,0.900,5996.19,0,https://www.ebay.com/itm/406890919636
-26,live_ask,2026-12-13,ebay,ebay:v1|920208480766|0,3132.58,very_good strong margin present,1.000,3132.58,0,https://www.ebay.com/itm/920208480766
+26,live_ask,2026-12-13,ebay,ebay:v1|920208480766|0,3118.51,very_good strong margin present,1.000,3118.51,0,https://www.ebay.com/itm/920208480766
 26,live_ask,2026-12-15,ebay,ebay:v1|307335753724|0,3903.08,very_good strong margin present,1.000,3903.08,0,https://www.ebay.com/itm/307335753724
 28,live_ask,2026-12-15,ebay,ebay:v1|307335753881|0,3120.28,very_good strong margin present,1.000,3120.28,0,https://www.ebay.com/itm/307335753881
 31,live_ask,2026-12-13,ronin,ronin:JP-214887,1395.42,good strong margin present,0.900,1550.47,0,https://www.roningallery.com/Mount-Zi-Ming-Moon-Zi-Fang_2
