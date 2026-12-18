@@ -87,4 +87,10 @@ class ListingFilterTest {
         assertEquals(List.of(60), matcher.match("Yoshitoshi woodblock: The Bamboo Cutter"));
         assertEquals(List.of(26), matcher.match("月岡芳年「月百姿 つきのかけら 呉剛」明治19年"));
     }
+
+    @Test
+    void TC08_singleWordAliasWithoutMoonWord_match_resolvesAliasButNotTitleWords() {
+        assertEquals(List.of(14), matcher.match("Yoshitoshi 1839-1892, Tsunenobu and the demon"));
+        assertEquals(List.of(), matcher.match("Yoshitoshi woodblock Kinuta"));
+    }
 }
