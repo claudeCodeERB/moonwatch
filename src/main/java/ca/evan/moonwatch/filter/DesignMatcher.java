@@ -27,9 +27,12 @@ public class DesignMatcher {
             List<String> english = new ArrayList<>();
             for (String alias : design.aliases()) {
                 if (alias.chars().allMatch(c -> c < 128)) {
-                    english.add(alias);
+                    Set<String> tokens = significant(tokens(alias));
+                    if (!tokens.isEmpty()) {
+                        phrases.add(new Phrase(design.number(), tokens, null, true));
+                    }
                 } else if (normalizeJapanese(alias).length() >= 2) {
-                    phrases.add(new Phrase(design.number(), Set.of(), normalizeJapanese(alias)));
+                    phrases.add(new Phrase(design.number(), Set.of(), normalizeJapanese(alias), true));
                 }
             }
             english.add(design.titleEn());
@@ -39,17 +42,17 @@ public class DesignMatcher {
             for (String text : english) {
                 Set<String> tokens = significant(tokens(text));
                 if (!tokens.isEmpty() && tokens.size() <= 6) {
-                    phrases.add(new Phrase(design.number(), tokens, null));
+                    phrases.add(new Phrase(design.number(), tokens, null, false));
                 }
             }
             String ja = normalizeJapanese(design.titleJa());
             if (ja.length() >= 3) {
-                phrases.add(new Phrase(design.number(), Set.of(), ja));
+                phrases.add(new Phrase(design.number(), Set.of(), ja, false));
             }
             for (String part : design.titleJa().split("[\\s\\u3000]+")) {
                 String normalized = normalizeJapanese(part);
                 if (normalized.length() >= 3) {
-                    phrases.add(new Phrase(design.number(), Set.of(), normalized));
+                    phrases.add(new Phrase(design.number(), Set.of(), normalized, false));
                 }
             }
         }
@@ -65,7 +68,7 @@ public class DesignMatcher {
                 if (japanese.contains(phrase.japanese())) {
                     found.add(phrase.design());
                 }
-            } else if (words.containsAll(phrase.tokens()) && (phrase.tokens().size() >= 2 || moonWord)) {
+            } else if (words.containsAll(phrase.tokens()) && (phrase.alias() || phrase.tokens().size() >= 2 || moonWord)) {
                 found.add(phrase.design());
             }
         }
@@ -99,6 +102,6 @@ public class DesignMatcher {
                 .replace('條', '条');
     }
 
-    private record Phrase(int design, Set<String> tokens, String japanese) {
+    private record Phrase(int design, Set<String> tokens, String japanese, boolean alias) {
     }
 }

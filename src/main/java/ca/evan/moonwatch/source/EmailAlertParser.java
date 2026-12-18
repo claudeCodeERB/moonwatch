@@ -20,8 +20,9 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
                                String defaultCurrency, ListingType listingType) implements AlertParser {
 
     private static final Pattern CALL_TO_ACTION = Pattern.compile(
-            "(?i)(bid now|view|view item|view lot|view all.*|see more|see details|watch|shop now|buy it now|more info)");
+            "(?i)(bid now|view|view item|view lot|view all.*|see more|see details|see the current bid|watch|shop now|buy it now|more info)");
     private static final Pattern GENERIC_TITLE = Pattern.compile("(?i)(item|lot|image|photo)");
+    private static final Pattern LOT_SLUG_SUFFIX = Pattern.compile("-\\d+-c-[A-Za-z0-9]+$");
     private static final Pattern TRACKING_PAYLOAD = Pattern.compile("[?&]p=([A-Za-z0-9_+/=-]{20,})");
 
     private static final Pattern MONEY = Pattern.compile(
@@ -35,7 +36,7 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
                         Pattern.compile("liveauctioneers\\.com/item/(\\d+)"),
                         "https://www.liveauctioneers.com/item/%s", "USD", ListingType.AUCTION),
                 new EmailAlertParser("invaluable-alerts", "invaluable.com",
-                        Pattern.compile("invaluable\\.com/auction-lot/([a-z0-9-]+)"),
+                        Pattern.compile("invaluable\\.com/auction-lot/([A-Za-z0-9-]+)"),
                         "https://www.invaluable.com/auction-lot/%s", "USD", ListingType.AUCTION));
     }
 
@@ -53,7 +54,7 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
     private List<RawListing> parseHtml(String html) {
         Map<String, RawListing> byId = new LinkedHashMap<>();
         for (Element link : Jsoup.parse(html).select("a[href]")) {
-            Matcher matcher = itemLink.matcher(unwrapTracking(link.attr("href")));
+            Matcher matcher = itemLink.matcher(target(link));
             if (!matcher.find()) {
                 continue;
             }
@@ -61,7 +62,7 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
             Element img = link.selectFirst("img");
             String text = CALL_TO_ACTION.matcher(link.text().strip()).matches() ? "" : link.text().strip();
             String alt = img == null ? "" : img.attr("alt").strip();
-            String candidate = text.isBlank() ? alt : text;
+            String candidate = untruncated(text.isBlank() ? alt : text, id);
             RawListing existing = byId.get(id);
             String title = existing == null || candidate.length() > existing.title().length() ? candidate : existing.title();
             Optional<Money> money = Optional.empty();
@@ -97,12 +98,26 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
 
     private boolean otherItemIn(Element element, String id) {
         for (Element link : element.select("a[href]")) {
-            Matcher matcher = itemLink.matcher(unwrapTracking(link.attr("href")));
+            Matcher matcher = itemLink.matcher(target(link));
             if (matcher.find() && !matcher.group(1).equals(id)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static String target(Element link) {
+        return unwrapTracking(link.attr("href")) + " " + link.attr("title");
+    }
+
+    static String untruncated(String title, String id) {
+        Matcher suffix = LOT_SLUG_SUFFIX.matcher(id);
+        if (!suffix.find()) {
+            return title;
+        }
+        String fromSlug = id.substring(0, suffix.start()).replace('-', ' ');
+        boolean truncated = title.isBlank() || title.endsWith("...") || title.endsWith("\u2026");
+        return truncated && fromSlug.length() > title.replaceAll("(\\.\\.\\.|\u2026)$", "").length() ? fromSlug + "..." : title;
     }
 
     static String unwrapTracking(String href) {

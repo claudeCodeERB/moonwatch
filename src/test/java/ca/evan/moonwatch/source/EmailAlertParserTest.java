@@ -90,4 +90,19 @@ class EmailAlertParserTest {
         assertEquals("https://p1.liveauctioneers.com/306/441805/249974258_1_x.jpg", first.imageUrls().getFirst());
         assertEquals(new BigDecimal("1250"), listings.get(1).price());
     }
+
+    @Test
+    void TC06_invaluableAlertWithTrackedLinks_parse_readsLotUrlFromTitleAndLeavesPlaceholderEstimateOut() throws Exception {
+        List<RawListing> listings = parse(email("email/invaluable-tracked-alert-sample.json"));
+
+        assertEquals(2, listings.size());
+        RawListing lot = listings.getFirst();
+        assertEquals("Tsukioka-Yoshitoshi-1839-1892-Tsunenobu-and-t-9795-c-2B439A8C96", lot.externalId());
+        assertEquals("https://www.invaluable.com/auction-lot/Tsukioka-Yoshitoshi-1839-1892-Tsunenobu-and-t-9795-c-2B439A8C96",
+                lot.url());
+        assertEquals("Tsukioka Yoshitoshi 1839 1892 Tsunenobu and t...", lot.title());
+        assertEquals(null, lot.price());
+        assertTrue(lot.description().contains("Clars Auctions"));
+        assertEquals("https://image.invaluable.com/housePhotos/clars/71/824071/H0054-L3delf8rkUgt6n.jpg", lot.imageUrls().getFirst());
+    }
 }
