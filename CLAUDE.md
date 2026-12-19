@@ -25,7 +25,8 @@ deterministic step. Claude does the photo assessment and the Gmail steps. All st
    the digest is due, and whether notify is configured.
 2. **Fetch.** `mw fetch`. One failing source never stops the others; failures land in `data/source-health.json`.
 3. **Alert emails.** With the Gmail connector, find messages with label `moonwatch/alerts` and without
-   `moonwatch/processed`. Save each as `work/inbox/alerts/<message_id>.json` with fields `id`, `from`, `subject`,
+   `moonwatch/processed`. Save each as `work/inbox/alerts/<message_id>.json` with fields `id`, `from` (the sender's display name and address, as
+   `Display Name <address>`, because a forwarding alias hides the real sender in the display name), `subject`,
    `date` (ISO 8601) and `body` (the HTML body if there is one, else the text body). Then add the
    `moonwatch/processed` label. Skip this step if the labels do not exist yet.
 4. **Feedback replies.** For each thread id from preflight, read the thread with the Gmail connector and save every

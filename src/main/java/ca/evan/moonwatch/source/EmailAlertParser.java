@@ -54,7 +54,8 @@ public record EmailAlertParser(String sourceCode, String senderDomain, Pattern i
 
     @Override
     public boolean handles(AlertEmail email) {
-        return email.from() != null && email.from().toLowerCase().contains(senderDomain);
+        String from = email.from() == null ? "" : email.from().toLowerCase();
+        return from.contains(senderDomain) || email.body() != null && itemLink.matcher(email.body()).find();
     }
 
     @Override

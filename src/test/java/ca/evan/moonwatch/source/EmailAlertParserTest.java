@@ -106,4 +106,15 @@ class EmailAlertParserTest {
         assertTrue(lot.description().contains("Clars Auctions"));
         assertEquals("https://image.invaluable.com/housePhotos/clars/71/824071/H0054-L3delf8rkUgt6n.jpg", lot.imageUrls().getFirst());
     }
+
+    @Test
+    void TC07_alertForwardedThroughRelayAlias_parse_recognizesInvaluableByItsLotLinks() throws Exception {
+        AlertEmail sent = email("email/invaluable-tracked-alert-sample.json");
+        AlertEmail relayed = new AlertEmail(sent.id(), "relay-alias@example-relay.com", sent.subject(), sent.date(), sent.body());
+
+        List<RawListing> listings = parse(relayed);
+
+        assertEquals(2, listings.size());
+        assertEquals("invaluable-alerts", listings.getFirst().source());
+    }
 }
