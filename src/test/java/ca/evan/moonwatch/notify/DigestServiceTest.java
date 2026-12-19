@@ -29,7 +29,7 @@ class DigestServiceTest {
     Path dir;
 
     @Test
-    void TC01_assessedListingsWithEndedAndTrimmedOnes_render_ranksTopFiveUntrimmedOpenByValueFactorWithPhotos() throws IOException {
+    void TC01_assessedListingsWithEndedTrimmedAndReproductionOnes_render_ranksTopFiveUntrimmedOpenMeijiByValueFactorWithPhotos() throws IOException {
         Workspace workspace = TestSupport.workspace(dir);
         Toolkit toolkit = TestSupport.toolkit(workspace, TestSupport.NOW, new TestSupport.Images());
         List<Listing> listings = new ArrayList<>();
@@ -45,6 +45,8 @@ class DigestServiceTest {
         records.add(record("ended", 61, 2.5));
         listings.add(listing("owned", ListingStatus.PASSED, TestSupport.NOW.plusSeconds(86_400)));
         records.add(record("owned", 18, 1.3));
+        listings.add(listing("poster", ListingStatus.PASSED, null));
+        records.add(record("poster", 63, 5.9).replace("original_meiji", "modern_reproduction"));
         listings.add(listing("trimmed", ListingStatus.WATCHED, null));
         records.add(record("trimmed", 62, 1.9).replace("\"overall\":\"good\"",
                 "\"overall\":\"good\",\"flags\":[{\"type\":\"trimmed\",\"severity\":\"moderate\"}]"));
@@ -57,11 +59,12 @@ class DigestServiceTest {
         assertEquals(List.of("test:t1", "test:owned", "test:t5", "test:t3", "test:t0"), email.listingIds());
         assertTrue(email.subject().startsWith("[Moon] Weekly newsletter: top 5, led by #41 Design 41 at 1.40"));
         assertTrue(email.bodyText().contains("2. #18 Design 18 (you own this design)"));
-        assertTrue(email.bodyText().contains("8 assessed listings are open in total, not counting 1 left out as trimmed"));
+        assertTrue(email.bodyText().contains("8 assessed Meiji prints are open in total, not counting 1 reproduction, reprint or unidentified edition and 1 trimmed print"));
         assertEquals(5, email.attachments().size());
         assertTrue(email.attachments().stream().allMatch(OutboxEmail.Attachment::inline));
         assertTrue(email.bodyHtml().contains("cid:att0") && email.bodyHtml().contains("cid:att4"));
-        assertFalse(email.bodyText().contains("Design 60") || email.bodyText().contains("Design 61") || email.bodyText().contains("Design 62"));
+        assertFalse(email.bodyText().contains("Design 60") || email.bodyText().contains("Design 61") || email.bodyText().contains("Design 62")
+                || email.bodyText().contains("Design 63"));
     }
 
     @Test

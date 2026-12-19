@@ -3,6 +3,7 @@ package ca.evan.moonwatch.notify;
 import ca.evan.moonwatch.cli.Toolkit;
 import ca.evan.moonwatch.config.AppConfig;
 import ca.evan.moonwatch.config.SourceConfig;
+import ca.evan.moonwatch.decision.DecisionRules;
 import ca.evan.moonwatch.listing.JsonlStore;
 import ca.evan.moonwatch.listing.Listing;
 import ca.evan.moonwatch.listing.SourceHealth;
@@ -59,6 +60,8 @@ public class DigestService {
                 .filter(l -> l.status().isOpen() && ratio(latest.get(l.id())) != null)
                 .filter(l -> l.auctionEndsAt() == null || l.auctionEndsAt().isAfter(now))
                 .toList();
+        long notMeiji = open.stream().filter(l -> !DecisionRules.qualifyingEdition(latest.get(l.id()))).count();
+        open = open.stream().filter(l -> DecisionRules.qualifyingEdition(latest.get(l.id()))).toList();
         long trimmed = open.stream().filter(l -> flagged(latest.get(l.id()), "trimmed")).count();
         open = open.stream().filter(l -> !flagged(latest.get(l.id()), "trimmed")).toList();
         List<Listing> top = open.stream()
@@ -108,8 +111,15 @@ public class DigestService {
             lines.forEach(line -> html.append("<div>").append(AlertRenderer.escape(line)).append("</div>"));
             html.append("<p><a href=\"").append(AlertRenderer.escape(listing.url())).append("\">View the listing</a></p>");
         }
-        String footer = open.size() + " assessed listings are open in total"
-                + (trimmed == 0 ? "" : ", not counting " + trimmed + " left out as trimmed")
+        List<String> leftOut = new ArrayList<>();
+        if (notMeiji > 0) {
+            leftOut.add(notMeiji + (notMeiji == 1 ? " reproduction, reprint or unidentified edition" : " reproductions, reprints or unidentified editions"));
+        }
+        if (trimmed > 0) {
+            leftOut.add(trimmed + (trimmed == 1 ? " trimmed print" : " trimmed prints"));
+        }
+        String footer = open.size() + " assessed Meiji prints are open in total"
+                + (leftOut.isEmpty() ? "" : ", not counting " + String.join(" and ", leftOut))
                 + ". Rankings use each listing's latest assessment.";
         List<String> problems = sourceProblems(zone);
         if (!problems.isEmpty()) {
